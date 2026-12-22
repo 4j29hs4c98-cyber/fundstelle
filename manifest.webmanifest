@@ -1,5 +1,5 @@
 { "name": "Fundstelle", "short_name": "Fundstelle", "start_url": "./#start", "scope": "./", "display": "standalone",
-  "background_color": "#FAF7F0", "theme_color": "#1F2933", "lang": "de",
-  "icons": [ { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-             { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-             { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ] }
+  "background_color": "#EBEEED", "theme_color": "#EBEEED", "lang": "de",
+  "icons": [ { "src": "icons/fundstelle-192.png", "sizes": "192x192", "type": "image/png" },
+             { "src": "icons/fundstelle-512.png", "sizes": "512x512", "type": "image/png" },
+             { "src": "icons/fundstelle-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ] }
