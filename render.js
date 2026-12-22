@@ -3,6 +3,7 @@
 import { $, S, TAB_OF, TABS, FOLGT_HERKUNFT } from './core.js';
 import { tr, setLang, getLang } from './i18n.js';
 import { viewStart } from './views/start.js';
+import { anbinden, loesen } from './landing.js';
 import { viewThemen, viewThema } from './views/themen.js';
 import { viewFrage } from './views/frage.js';
 import { viewParteien, viewPartei } from './views/parteien.js';
@@ -88,9 +89,11 @@ export function render() {
   const ae = document.activeElement, sig = keep && main.contains(ae) ? { tag: ae.tagName, elId: ae.id, d: Object.fromEntries(FOCUS_KEYS.map(k => [k, ae.dataset[k]])) } : null;
   main.style.minHeight = keep ? `${main.offsetHeight}px` : '';
   if (keep) main.classList.remove('enter'); // neue Kinder derselben Seite sollen nicht erneut einblenden
+  main.dataset.view = S.view; // die Startseite nutzt die ganze Breite (styles.css)
   const html = views[S.view](S.param);
   if (!(keep && halbkreisBehalten(main, html))) main.innerHTML = html;
   main.style.minHeight = '';
+  if (S.view === 'start') anbinden(main); else if (render.lastView === 'start') loesen(); // Scroll-Antrieb der Startseite
   document.title = seitenTitel(main);
   const tab = bereich();
   if (!keep) einblenden(main, tab);
@@ -103,6 +106,7 @@ export function render() {
   }
   render.pfad = seitenPfad(main);
   render.last = seite;
+  render.gezeichnet = location.hash;
   render.lastView = S.view;
   render.lastTab = tab;
 }

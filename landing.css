@@ -1,0 +1,196 @@
+/* landing.css — Startseite "Vom Stapel zur Zeile". Farben, Schriften und Abstaende nur ueber die Variablen aus styles.css.
+   Grundzustand ist die ruhige Fassung: alle Szenen stehen fertig untereinander. Erst .film.film-an (landing.js) heftet die
+   Buehne an und rechnet alles aus --u (0 bis 5). Bewegt werden nur transform und opacity. */
+
+.landing { --innen: 16px; }
+@media (min-width: 900px) { .landing { --innen: var(--aussen); } }
+.landing .spalte { max-width: calc(1240px + 2 * var(--innen)); margin: 0 auto; padding: 0 var(--innen); }
+.landing h1, .landing .szene h2, .landing .wort h2 { letter-spacing: -.015em; line-height: 1; text-wrap: balance; margin: 0; }
+.landing .lead { max-width: 60ch; margin: var(--s-4) 0 0; font-size: var(--t-m); line-height: 1.55; color: var(--muted); }
+.landing .klein { max-width: 72ch; font-size: var(--t-s); line-height: 1.5; color: var(--muted); }
+.landing .klein a { color: inherit; text-underline-offset: 3px; }
+.landing .weiter { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; color: var(--ink); font-weight: 600; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.landing .weiter:hover { color: var(--accent); }
+.landing .szene { padding: var(--s-8) 0; border-top: 2px solid var(--rule); }
+.landing .szene h2 { max-width: 20ch; font-size: var(--t-2xl); }
+
+/* ---------- Szene 1: Einstieg ---------- */
+.einstieg { padding: clamp(24px, 6svh, 72px) 0 var(--s-5); }
+.einstieg h1 { position: relative; isolation: isolate; font-size: var(--t-3xl); line-height: 1.1; letter-spacing: -.02em; }
+.einstieg .lead { font-size: var(--t-l); line-height: 1.45; max-width: 40ch; text-wrap: pretty; }
+.einstieg .fragefeld { max-width: 620px; margin: var(--s-5) 0 0; }
+.einstieg #vorschlaege { max-width: 620px; margin-top: var(--s-2); }
+.einstieg .ki-kurz { margin: var(--s-3) 0 0; font-size: var(--t-xs); color: var(--faint); }
+/* Zeilenhoehe 1.1 und kein Rand oben und unten: sonst deckt der Marker die Unterlaengen der Zeile darueber zu. */
+.einstieg .stelle-marke { padding: 0 .1em; margin-left: -.02em; }
+/* Der markierte Satz bleibt eine Zeile. Der englische ist laenger und darf umbrechen. */
+:root[lang="de"] .einstieg .stelle-marke { white-space: nowrap; }
+@media (max-width: 420px) { .einstieg:not(.knapp) h1 { font-size: 13.4vw; } }
+.einstieg .stelle-marke.wartet { background: none; color: inherit; }
+.einstieg .strich { z-index: -1; transform: none; }
+.einstieg.knapp h1 { font-size: var(--t-2xl); max-width: 20ch; line-height: 1; }
+
+/* ---------- Szenen 2 bis 5, ruhige Fassung ---------- */
+.buehne { max-width: calc(1240px + 2 * var(--innen)); margin: 0 auto; padding: var(--s-6) var(--innen) var(--s-8); }
+.wort { margin-top: var(--s-7); }
+.wort:first-child { margin-top: 0; }
+.wort h2 { font-size: var(--t-2xl); max-width: 20ch; }
+.wort p { max-width: 52ch; margin: var(--s-3) 0 0; color: var(--muted); }
+.stapel { margin-top: var(--s-5); max-width: 560px; }
+.stapel .bandblatt { display: none; }
+.ruecken { display: flex; align-items: center; gap: var(--s-2); height: 40px; padding: 0 var(--s-3); background: var(--paper); border: 1px solid var(--line-strong); font-size: var(--t-s); color: var(--ink); white-space: nowrap; }
+.band + .band .ruecken { border-top: 0; }
+.ruecken b { font-weight: 600; }
+.ruecken span { margin-left: auto; font-size: var(--t-xs); color: var(--muted); }
+/* Parteifarbe nur als kleines Kennzeichen, fuer alle gleich gross. */
+.lf { flex: none; width: 8px; height: 16px; background: var(--c); outline: 1px solid var(--line-strong); }
+.lf + .lf { margin-left: -6px; }
+
+.werk { list-style: none; margin: var(--s-5) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+@media (min-width: 600px) { .werk { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.werk li { display: flex; flex-direction: column; justify-content: space-between; min-height: 116px; padding: var(--s-2); background: var(--paper); border: 1px solid var(--paper-line); font-size: var(--t-xs); line-height: 1.2; color: var(--muted); }
+.werk b { font-weight: 600; color: var(--ink); }
+.werk-n { font: 700 condensed var(--t-xl)/1 var(--font); color: var(--ink); }
+
+.nah { margin-top: var(--s-5); max-width: 640px; }
+.nah-blatt { display: grid; grid-template-columns: var(--rand) minmax(0, 1fr); background: var(--paper); border: 1px solid var(--paper-line); color: var(--ink); }
+.lb-rand { padding: var(--s-4) var(--s-2); border-right: 1px solid var(--paper-line); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--s-1); text-align: center; }
+.lb-rand span { font-size: var(--t-xs); line-height: 1.2; color: var(--muted); }
+.lb-rand { container-type: normal; overflow: hidden; }
+.lb-rand b { font: 700 condensed 52px/1 var(--font); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.lb-rand b.lang { font-size: 38px; }
+.lb-satz { display: flex; flex-direction: column; min-width: 0; padding: var(--s-3) var(--s-4); }
+.lb-kopf { display: flex; justify-content: space-between; gap: var(--s-3); margin: 0 0 var(--s-3); font-size: var(--t-s); }
+.lb-kopf b { font-weight: 600; } .lb-kopf span { color: var(--muted); }
+.lb-linien { display: flex; flex-direction: column; gap: 9px; overflow: hidden; max-height: 58px; }
+.lb-linien i, .bandblatt i { flex: none; display: block; height: 3px; background: var(--paper-line); }
+.lb-zitat { position: relative; margin: var(--s-4) 0; padding: 0; border: 0; font: 400 var(--t-l)/1.45 var(--font-serif); }
+.lb-zitat mark { background: var(--mark-soft); color: var(--mark-ink); }
+.lb-leer { margin: auto 0; font-size: var(--t-m); color: var(--muted); }
+.lb-fuss { margin: var(--s-3) 0 0; font-size: var(--t-xs); color: var(--muted); }
+.nah-wahl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: var(--s-2); border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }
+.nah-wahl button { min-height: 44px; padding: 2px; border: 0; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); border-radius: 0; background: var(--bg); color: var(--ink); font-size: var(--t-xs); line-height: 1.1; cursor: pointer; }
+.nah-wahl button:hover { background: var(--sunken); }
+.nah-wahl button[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); font-weight: 600; }
+.nah-wahl button:focus-visible { position: relative; z-index: 1; }
+
+/* ---------- Szenen 2 bis 5 als Film ----------
+   Masse des Bildes: --wb Breite eines Bandes, --hp Hoehe einer Seite, --s Verkleinerung in der Uebersicht,
+   --bh Dicke eines Bandes, --sh Platz fuer das Schild unter einer Seite. Fuenf Spalten zu je 20 % (cqw). */
+.film.film-an { height: calc(500svh - var(--kopf) - var(--leiste)); }
+.film-an .buehne { --u: 0; --wb: 100cqw; --s: .184; --bh: min(38px, 6.4cqh); --sh: 50px; --e: 1; --wahl: 98px; --hp: min(calc(var(--wb) * 1.36), calc(100cqh - var(--wahl))); --oben: calc(50cqh - var(--hp) * var(--s) - var(--sh));
+  position: sticky; top: var(--kopf); height: calc(100svh - var(--kopf) - var(--leiste)); display: grid; grid-template: minmax(0, 1fr) 172px / minmax(0, 1fr); padding-top: var(--s-4); padding-bottom: 0; overflow: clip; }
+.film-an .stapel, .film-an .werk, .film-an .nah { grid-area: 1 / 1; margin: 0; max-width: none; min-width: 0; min-height: 0; position: relative; container-type: size; }
+.film-an .wort { grid-area: 2 / 1; margin: 0; padding-top: var(--s-4); opacity: min(clamp(0, (var(--u) - var(--ab)) / .15, 1), clamp(0, (var(--bis) - var(--u)) / .15, 1)); transform: translateY(calc((1 - clamp(0, (var(--u) - var(--ab)) / .2, 1)) * 14px)); pointer-events: none; }
+.film-an .wort h2 { font-size: var(--t-xl); line-height: 1.15; max-width: 24ch; }
+.film-an .wort p { margin-top: var(--s-2); font-size: var(--t-s); line-height: 1.45; }
+.wort[data-wort="2"] { --ab: -1; --bis: .95; }
+.wort[data-wort="3"] { --ab: .95; --bis: 1.95; }
+.wort[data-wort="4"] { --ab: 1.95; --bis: 3.5; }
+.wort[data-wort="5"] { --ab: 3.5; --bis: 9; }
+
+.film-an .stapel { perspective: 1500px; perspective-origin: 50% 30%; }
+.film-an .band {
+  --roh: clamp(0, (var(--u) - 1.95 - var(--i) * .045) / .6, 1); --auf: calc(var(--roh) * var(--roh) * (3 - 2 * var(--roh)));
+  --zugweite: 4cqw; --nroh: 0; --nah: calc(var(--nroh) * var(--nroh) * (3 - 2 * var(--nroh)));
+  --zug: clamp(0, (var(--u) - 1.05 - var(--i) * .03) / .4, 1);
+  --g: calc(.9 + (var(--s) - .9) * var(--auf) + (1 - var(--s)) * var(--nah));
+  --kipp: calc(20 - 11 * clamp(0, var(--u), 1));
+  --y0: calc(23cqh + var(--i) * var(--bh)); --y1: calc(var(--oben) + (var(--ze) + 1) * var(--hp) * var(--s) + var(--ze) * var(--sh));
+  --x0: calc(var(--x) + var(--zug) * var(--zugweite)); --x1: calc((var(--sp) - 2) * 20cqw);
+  position: absolute; top: 0; left: calc(50cqw - var(--wb) / 2); width: var(--wb); height: var(--bh); z-index: calc(20 - var(--i)); transform-style: preserve-3d; transform-origin: 50% 0;
+  transform: translate3d(calc((var(--x0) + (var(--x1) - var(--x0)) * var(--auf)) * (1 - var(--nah))), calc(var(--y0) + (var(--y1) - var(--y0)) * var(--auf) + (var(--hp) - var(--y1)) * var(--nah)), 0)
+    rotateX(calc(-1deg * (var(--kipp) + (90 - var(--kipp)) * var(--auf)))) scale3d(var(--g), var(--g), var(--g)); }
+.film-an .band.zu { --zugweite: -5cqw; }
+.film-an .band.gewaehlt { --nroh: clamp(0, (var(--u) - 3.4) / .45, 1); z-index: calc(20 - var(--i) + 30 * clamp(0, (var(--u) - 3.4) * 100, 1)); }
+.film-an .ruecken { height: 100%; border: 1px solid var(--line-strong); backface-visibility: hidden; }
+.film-an .bandblatt { display: flex; flex-direction: column; gap: 5%; position: absolute; left: 0; bottom: 100%; width: 100%; height: var(--hp); padding: 9% 10%; overflow: hidden; background: var(--paper); outline: 1px solid var(--line-strong); transform-origin: 50% 100%; transform: rotateX(90deg); opacity: calc(1 - clamp(0, (var(--u) - 3.4) / .3, 1)); }
+.film-an .bandblatt i { height: 9px; }
+.film-an .bandblatt b { flex: none; width: 34%; height: 14px; background: var(--line-strong); }
+.film-an .zu .bandblatt { background: var(--sunken); } .film-an .zu .bandblatt > * { visibility: hidden; }
+.film-an .gewaehlt .bandblatt { opacity: calc(1 - clamp(0, (var(--u) - 3.86) / .06, 1)); }
+
+.film-an .werk { display: block; z-index: 1; opacity: min(clamp(0, (var(--u) - 2.8) / .2, 1), clamp(0, (3.55 - var(--u)) / .2, 1)); pointer-events: none; }
+.film-an .buehne[data-uebersicht] .werk { pointer-events: auto; }
+.film-an .werk li { position: absolute; top: calc(var(--oben) + var(--ze) * (var(--hp) * var(--s) + var(--sh))); left: calc(var(--sp) * 20cqw); width: 20cqw; height: calc(var(--hp) * var(--s) + var(--sh)); min-height: 0; padding: calc(var(--hp) * var(--s) + 6px) 2px 0; justify-content: flex-start; gap: 3px; border: 0; background: none; text-align: center; line-height: 1.05; cursor: pointer; }
+.film-an .werk-n { font-size: 24px; }
+/* Die Seitenzahl ist das Groesste auf dem Blatt und waechst, waehrend die Seite naeher kommt. */
+.film-an .lb-rand b { transform: scale(calc(.35 + .65 * clamp(0, (var(--u) - 3.8) / .4, 1))); }
+
+.film-an .nah { z-index: 2; opacity: clamp(0, (var(--u) - 3.8) / .08, 1); pointer-events: none; }
+.film-an .buehne[data-nah] .nah { pointer-events: auto; }
+.film-an .nah-blatt { width: var(--wb); height: var(--hp); margin: 0 auto; border-color: var(--line-strong); }
+.film-an .lb-satz { min-height: 0; }
+.film-an .lb-linien { flex: 1 1 0; max-height: none; min-height: 0; }
+.film-an .lb-zitat { flex: none; font-size: var(--zitat, var(--t-l)); }
+.film-an .lb-zitat mark { background: none; position: relative; color: color-mix(in srgb, var(--mark-ink) calc(100% * clamp(0, (var(--u) - 4.2) / .2, 1)), var(--ink)); }
+.strich { position: absolute; background: var(--mark-soft); transform-origin: 0 50%; transform: scaleX(clamp(0, clamp(0, (var(--u) - 3.95) / .7, 1) * var(--n) - var(--z), 1)); }
+.film-an .nah-wahl { width: var(--wb); margin: var(--s-2) auto 0; }
+
+@media (min-width: 600px) {
+  .film-an .buehne { --wb: 66cqw; --s: .27; --bh: min(42px, 6.4cqh); }
+  .film-an .lb-zitat { font-size: var(--zitat, var(--t-xl)); line-height: 1.4; }
+}
+@media (min-width: 900px) {
+  .film-an .buehne { --wb: 86cqw; --s: .207; --sh: 66px; grid-template: minmax(0, 1fr) / minmax(260px, 34%) minmax(0, 1fr); column-gap: var(--s-7); padding-top: var(--s-6); padding-bottom: var(--s-6); }
+  .film-an .wort { grid-area: 1 / 1; align-self: center; padding: 0; }
+  .nah-blatt { grid-template-columns: 148px minmax(0, 1fr); }
+  .lb-rand b { font-size: 120px; } .lb-rand b.lang { font-size: 84px; }
+  .film-an .werk-n { font-size: 34px; }
+  /* Einstieg links, Stapel rechts: Der Film beginnt schon unter dem Einstieg und haftet, waehrend dieser wegscrollt. */
+  .landing:has(.film-an) .einstieg { --hoehe: calc(100svh - var(--kopf)); position: relative; z-index: 2; box-sizing: border-box; min-height: var(--hoehe); padding: 0; display: flex; align-items: center; pointer-events: none; }
+  .landing:has(.film-an) .einstieg .spalte { width: 100%; }
+  .landing:has(.film-an) .einstieg .spalte > * { max-width: 44%; pointer-events: auto; }
+  .landing:has(.film-an) .einstieg h1 { font-size: clamp(50px, 5.8vw, 92px); }
+  .film.film-an { margin-top: calc(-1 * (100svh - var(--kopf))); height: calc(600svh - 2 * var(--kopf)); }
+  .film-an .wort[data-wort="2"] { opacity: min(clamp(0, (var(--e) - .8) / .2, 1), clamp(0, (var(--bis) - var(--u)) / .15, 1)); }
+  .film-an .wort h2 { font-size: var(--t-2xl); max-width: 14ch; }
+  .film-an .wort[data-wort="2"] h2 { max-width: 18ch; }
+  .film-an .wort p { font-size: var(--t-m); margin-top: var(--s-4); }
+  .film-an .stapel, .film-an .werk, .film-an .nah { grid-area: 1 / 2; }
+}
+
+/* ---------- Szene 6: gesagt und abgestimmt ---------- */
+.votum-kopf { display: none; }
+.votum-liste { list-style: none; margin: var(--s-6) 0 var(--s-5); padding: 0; border-top: 2px solid var(--rule); }
+.votum-liste li { position: relative; display: grid; gap: var(--s-3); padding: var(--s-4) 0; border-bottom: 1px solid var(--line); }
+.votum-liste h3 { margin: 0; font: 600 var(--t-m)/1.3 var(--font); letter-spacing: 0; }
+.votum-liste p { margin: var(--s-1) 0 0; max-width: 56ch; font-size: var(--t-s); color: var(--muted); }
+.votum-liste b { font-weight: 600; }
+.votum-label { display: block; margin-bottom: 2px; font-size: var(--t-xs); color: var(--faint); }
+.votum-quelle a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink); text-underline-offset: 3px; }
+.votum-liste .votum-stimme { font: 700 condensed var(--t-xl)/1.1 var(--font); }
+@media (min-width: 700px) {
+  .votum-kopf, .votum-liste li { display: grid; grid-template-columns: 130px minmax(0, 1fr) 190px; column-gap: var(--s-5); }
+  .votum-kopf { margin-top: var(--s-6); padding-bottom: var(--s-2); font-size: var(--t-s); color: var(--muted); }
+  .votum-liste { margin-top: 0; }
+  .votum-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* ---------- Szene 7: Seitenzahl statt Empfehlung ---------- */
+.grund-raster { display: grid; gap: var(--s-6); }
+.grund-beleg { min-width: 0; padding: var(--s-5) 0; border-top: 2px solid var(--rule); border-bottom: 1px solid var(--line-strong); }
+.grund-beleg p { margin: 0; }
+.lp-wer { font-weight: 600; }
+.lp-wer span { display: block; margin-top: 2px; font-weight: 400; font-size: var(--t-s); color: var(--muted); }
+.grund-beleg .lp-adresse { margin: var(--s-5) 0; font: 400 var(--t-m)/1.6 var(--font); overflow-wrap: anywhere; color: var(--muted); }
+.lp-adresse mark { display: inline-block; margin-left: 8px; padding: 3px 5px; font: 700 condensed var(--t-xl)/1.3 var(--font); white-space: nowrap; background: var(--mark-soft); color: var(--mark-ink); }
+.grund-beleg .btn { text-decoration: none; gap: var(--s-2); }
+@media (min-width: 1000px) { .grund-raster { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: var(--s-7); } }
+
+/* ---------- Szene 8 und Alltag ---------- */
+.selbst .fragefeld { max-width: 620px; margin: var(--s-5) 0 0; }
+.alltag { max-width: calc(1240px + 2 * var(--innen)); margin: 0 auto; padding: 0 var(--innen) var(--s-7); }
+.selbst.szene { padding-bottom: var(--s-6); }
+/* Themen wie ein Register: Zeilen mit Haarlinie statt einer Reihe zum Wischen. */
+.alltag .themenreihe { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0 var(--s-5); margin: 0; padding: 0; overflow: visible; }
+.alltag .themenreihe .qchip { display: flex; align-items: center; min-height: 48px; margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: none; font-size: var(--t-m); }
+.alltag .themenreihe .qchip:hover { color: var(--accent); }
+.lehrkraefte { max-width: calc(1240px + 2 * var(--innen)); margin: 0 auto; padding: 0 var(--innen) var(--s-7); }
+.lehrkraefte > div { border-top: 2px solid var(--rule); padding-top: var(--s-4); }
+.lehrkraefte h2 { margin: 0; font-size: var(--t-xl); }
+.lehrkraefte p { max-width: 62ch; margin: var(--s-3) 0 0; }
+.landing .rundgang { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 64px; margin-top: var(--s-6); padding: var(--s-3) 0; border-top: 2px solid var(--rule); border-bottom: 1px solid var(--line-strong); color: var(--ink); text-decoration: none; }
+.landing .rundgang b { font: 700 condensed var(--t-xl)/1.2 var(--font); }
+.landing .rundgang span span { display: block; font-size: var(--t-s); color: var(--muted); }
+.landing .rundgang:hover b { color: var(--accent); }

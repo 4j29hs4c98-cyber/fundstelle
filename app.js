@@ -65,16 +65,19 @@ function route() {
 window.addEventListener('hashchange', route);
 
 // Scrollposition je Verlaufseintrag merken (render.js stellt sie beim Zuruecknavigieren wieder her).
-let scrollGeplant = false;
-window.addEventListener('scroll', () => {
-  if (scrollGeplant) return;
-  scrollGeplant = true;
-  requestAnimationFrame(() => {
-    scrollGeplant = false;
-    // Nur Eintraege, die render.js schon als besucht markiert hat: zwischen Klick und Zeichnen gehoert die Position noch der alten Seite.
-    if (history.state?.besucht) try { history.replaceState({ ...history.state, y: Math.round(window.scrollY) }, ''); } catch {}
-  });
-}, { passive: true });
+// Hoechstens alle 350 ms, denn Safari sperrt replaceState nach 100 Aufrufen in 30 Sekunden. Ein Klick schreibt sofort,
+// damit beim Verlassen der Seite die letzte Position steht.
+const POSITION_TAKT = 350;
+let positionTimer = 0;
+function positionMerken() {
+  clearTimeout(positionTimer);
+  positionTimer = 0;
+  // Nur wenn die Seite dieser Adresse schon gezeichnet ist: zwischen Klick oder Zurueck und Zeichnen gehoert die Position noch der alten Seite.
+  if (!history.state?.besucht || render.gezeichnet !== location.hash) return;
+  try { history.replaceState({ ...history.state, y: Math.round(window.scrollY) }, ''); } catch {}
+}
+window.addEventListener('scroll', () => { positionTimer ||= setTimeout(positionMerken, POSITION_TAKT); }, { passive: true });
+window.addEventListener('click', positionMerken, { capture: true });
 // Scrollt die Person selbst, fasst render.js nicht mehr nach.
 ['wheel', 'touchstart', 'keydown'].forEach(t => window.addEventListener(t, () => { render.gescrollt = true; }, { passive: true }));
 
