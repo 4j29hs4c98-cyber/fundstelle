@@ -336,20 +336,26 @@ test('zurueck fuehrt an dieselbe Stelle der Seite, auch ueber den Pfad', async (
   await expect(page.locator('.pos').first()).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 900));
   await page.waitForTimeout(100);
-  const y = await page.evaluate(() => window.scrollY);
-  expect(y).toBeGreaterThan(300);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  // Playwright scrollt vor dem Klick selbst. Massstab ist deshalb die Position im Augenblick des Klicks.
+  await page.evaluate(() => window.addEventListener('click', () => { window.klickY = Math.round(window.scrollY); }, { capture: true }));
+  const zurueckAnKlick = klickY => expect.poll(() => page.evaluate(y => Math.abs(window.scrollY - y), klickY)).toBeLessThan(5);
   await page.click('a.btn[href^="#vergleich/"]');
   await expect(page.locator('#main h1')).toHaveText('Compare parties');
+  const klick1 = await page.evaluate(() => window.klickY);
+  expect(klick1).toBeGreaterThan(300);
   expect(await page.evaluate(() => window.scrollY)).toBeLessThan(50);           // neue Seite beginnt oben
   await page.click(`nav.pfad a[href="#frage/${MIETE}"]`);                        // vorige Seite im Pfad: zurueck im Verlauf
   await expect(page.locator('#main h1')).toContainText('Mietpreisbremse');
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(y - 5);
+  await zurueckAnKlick(klick1);
   // Browser-Zurueck ebenso.
-  await page.click(`.pos a[href^="#partei/"] >> nth=0`);
+  await page.click(`.pos a[href^="#partei/"] >> nth=-1`);                        // letzte Karte: weit unten auf der Seite
   await expect(page.locator('#main h1')).not.toContainText('Mietpreisbremse');
+  const klick2 = await page.evaluate(() => window.klickY);
+  expect(klick2).toBeGreaterThan(300);
   await page.goBack();
   await expect(page.locator('#main h1')).toContainText('Mietpreisbremse');
-  await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBeGreaterThan(300);
+  await zurueckAnKlick(klick2);
 });
 
 test('eigenes Thema: Parteifrage zeigt Versprochen und Getan, verwirft unsichere Taten und nennt Parteien ohne Fraktion', async ({ page }) => {
@@ -572,4 +578,71 @@ test('Tiefensuche: Knopf erst nach fertiger Recherche, Ergebnis nur zur eigenen 
   expect(r.fertig).not.toContain('javascript:');
   expect(r.fertig).toContain('href="https://www.bundestag.de/a"');
   expect(r.andere).toContain('data-action="tiefe-starten"');
+});
+
+const TEMPOLIMIT = '78ea7679-24e0-45ea-9a4d-63cdeb2ad29f';
+
+// Scrollt bis zu dem Schritt, in dem das Blatt mit der Zeile steht. Vorher nimmt die Parteiwahl keine Klicks an.
+const zurZeile = async page => {
+  await page.evaluate(() => { const f = document.querySelector('.film'); window.scrollTo(0, window.scrollY + f.getBoundingClientRect().bottom - innerHeight - 40); });
+  await expect(page.locator('.buehne')).toHaveAttribute('data-nah', '');
+};
+
+test('Startseite erzaehlt die Geschichte: alphabetisch, Parteiwahl zeigt Zitat und PDF-Seite aus den Daten', async ({ page }) => {
+  await page.goto('/#start/rundgang');
+  await expect(page.locator('.film.film-an')).toBeVisible();
+  const namen = await page.locator('.band .ruecken b').allTextContents();
+  expect(namen.length).toBeGreaterThan(5);
+  expect(namen).toEqual([...namen].sort((a, b) => a.localeCompare(b, 'de')));
+  expect(await page.locator('.nah-wahl button').allTextContents()).toEqual(namen);
+
+  // Jede Partei waehlen: Blatt und Link zum Original zeigen genau, was in den Daten steht.
+  const soll = await page.evaluate(async frage => {
+    const { positionVon } = await import('./content.js');
+    return [...document.querySelectorAll('.nah-wahl button')].map(b => { const p = positionVon(b.dataset.id, frage); return { id: b.dataset.id, seite: p?.seite ?? null, auszug: p?.auszug ?? null }; });
+  }, TEMPOLIMIT);
+  expect(soll.some(s => s.seite)).toBe(true);
+  await zurZeile(page);
+  for (const s of soll) {
+    await page.locator(`.nah-wahl button[data-id="${s.id}"]`).click();
+    await expect(page.locator('.nah-wahl [aria-pressed="true"]')).toHaveAttribute('data-id', s.id);
+    if (!s.seite) { await expect(page.locator('#nah-blatt mark')).toHaveCount(0); continue; }
+    await expect(page.locator('#nah-blatt .lb-rand b')).toHaveText(String(s.seite));
+    await expect(page.locator('#nah-blatt mark')).toContainText(s.auszug);
+    await expect(page.locator('#beleg a.btn')).toHaveAttribute('href', new RegExp(`#page=${s.seite}$`));
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await page.fill('#start-q', 'Mietpreisbremse');
+  await expect(page.locator('#vorschlaege a').first()).toBeVisible();
+});
+
+test('Startseite ohne Bewegung: alle Szenen stehen fertig da', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#start/rundgang');
+  await expect(page.locator('.film')).toBeVisible();
+  await expect(page.locator('.film.film-an')).toHaveCount(0);
+  for (const wort of await page.locator('.wort').all()) await expect(wort).toHaveCSS('opacity', '1');
+  await expect(page.locator('.buehne')).not.toHaveCSS('position', 'sticky');
+  await expect(page.locator('#nah-blatt mark')).toBeVisible();
+});
+
+test('Startseite im niedrigen Fenster: jedes Zitat passt aufs Blatt, alle in derselben Schriftgroesse', async ({ page }) => {
+  for (const [width, height] of [[360, 640], [900, 620]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/#start/rundgang');
+    await expect(page.locator('.film.film-an')).toBeVisible();
+    await zurZeile(page);
+    const groessen = new Set();
+    for (const knopf of await page.locator('.nah-wahl button').all()) {
+      await knopf.click();
+      const mass = await page.evaluate(() => {
+        const satz = document.querySelector('#nah-blatt .lb-satz'), zitat = satz.querySelector('.lb-zitat');
+        return { ueber: satz.scrollHeight - satz.clientHeight, schrift: zitat && getComputedStyle(zitat).fontSize };
+      });
+      expect(mass.ueber).toBeLessThanOrEqual(1);
+      if (mass.schrift) groessen.add(mass.schrift);
+    }
+    expect(groessen.size).toBe(1);
+  }
 });

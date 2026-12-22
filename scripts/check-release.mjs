@@ -22,7 +22,7 @@ ok('imports');
 // 3. offline cache list: every app file is in SHELL and every SHELL entry exists
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const shell = [...sw.match(/const SHELL = \[([\s\S]*?)\];/)[1].matchAll(/'\.\/([^']*)'/g)].map(m => m[1]).filter(Boolean);
-for (const f of [...js, 'styles.css', 'index.html']) if (!shell.includes(f)) problems.push(`sw.js SHELL is missing ${f}`);
+for (const f of [...js, ...files.filter(f => !f.includes('/') && f.endsWith('.css')), 'index.html']) if (!shell.includes(f)) problems.push(`sw.js SHELL is missing ${f}`);
 for (const f of shell) if (!fs.existsSync(path.join(root, f))) problems.push(`sw.js SHELL lists ${f}, which does not exist`);
 ok('offline cache list');
 // 4. version bumped compared to the last commit (skipped outside git)
