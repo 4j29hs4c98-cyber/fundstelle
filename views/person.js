@@ -4,7 +4,7 @@
 // zuletzt mit eigenem Hinweis. Keine Bewertung, keine Rangfolge: nur was die Person gesagt oder wie sie abgestimmt hat.
 import { tr, plural } from '../i18n.js';
 import { esc } from '../core.js';
-import { extLink, datum } from './teile.js';
+import { extLink, datum, zitat } from './teile.js';
 import { belegPruefen } from '../recherche.js';
 
 const STIMME = { ja: ['ja', '✓', 'Voted yes'], nein: ['nein', '✗', 'Voted no'], enthalten: ['enth', '–', 'Abstained'], nicht_abgestimmt: ['fehlt', '·', 'Did not vote'] };
@@ -23,11 +23,11 @@ function abstimmung(b) {
     <p class="meta">${extLink(b.url, esc(tr('Vote on abgeordnetenwatch.de')))}${wann(b) ? `, ${esc(wann(b))}` : ''}</p></article>`;
 }
 
-function zitat(b) {
+function aussageKarte(b) {
   const quelle = b.quelle === 'rede' ? (b.fundstelle || tr('Plenary record')) : (b.seite_name || tr('Web source'));
   return `<article class="pos eigen beleg${b.quelle === 'web' ? ' web' : ''}">
     <p class="warum"><span class="eyebrow">${esc(b.titel)}</span>${esc(b.zusammenfassung)}</p>
-    <blockquote class="auszug">„${esc(b.auszug)}“</blockquote>
+    ${zitat(b.auszug)}
     <p class="meta">${extLink(b.url, esc(quelle))}${wann(b) ? `, ${esc(wann(b))}` : ''}</p></article>`;
 }
 
@@ -40,7 +40,7 @@ export function belegListe(belege) {
   return ABSCHNITTE.map(([quelle, titel, hinweis]) => {
     const liste = sauber.filter(b => b.quelle === quelle).sort(nachDatum);
     if (!liste.length) return '';
-    const karten = liste.map(b => (quelle === 'abstimmung' ? abstimmung(b) : zitat(b))).join('');
+    const karten = liste.map(b => (quelle === 'abstimmung' ? abstimmung(b) : aussageKarte(b))).join('');
     return `<h3 class="eyebrow section-label">${tr(titel)}</h3><p class="note small">${tr(hinweis)}</p><div class="cards">${karten}</div>`;
   }).join('');
 }

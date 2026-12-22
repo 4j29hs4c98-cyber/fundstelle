@@ -4,7 +4,7 @@ import { tr } from '../i18n.js';
 import { esc } from '../core.js';
 import { R } from '../recherche.js';
 import { T } from '../tiefe.js';
-import { pfeil, extLink } from './teile.js';
+import { pfeil, extLink, zitat } from './teile.js';
 
 const SCHRITT = { suchen: 'Searching reputable sources …', belege: 'Checking every quote on its source page …' };
 const RICHTUNG = { dafuer: 'Speaks for yes', dagegen: 'Speaks for no', kontext: 'Adds context' };
@@ -16,7 +16,7 @@ const knopf = text => `<p><button class="btn" data-action="tiefe-starten">${tr(t
 
 function befundHtml(b) {
   return `<li class="befund ${esc(b.richtung)}"><span class="meta">${tr(RICHTUNG[b.richtung])} · ${esc(b.seite)}</span>
-    <p>${esc(b.aussage)}</p><blockquote class="auszug">„${esc(b.auszug)}“</blockquote>
+    <p>${esc(b.aussage)}</p>${zitat(b.auszug)}
     <p class="meta">${extLink(b.url, `${esc(b.titel || b.seite)} ${pfeil}`)}</p></li>`;
 }
 

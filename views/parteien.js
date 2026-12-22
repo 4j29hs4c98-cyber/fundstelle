@@ -3,7 +3,7 @@
 import { tr } from '../i18n.js';
 import { esc } from '../core.js';
 import { parteienSortiert, ohneInhalt, hatInhalt, partei, programmVon, themenSortiert, fragenZuThema, positionVon, abstimmungenZuFrage, aussagenVon, frage } from '../content.js';
-import { kopf, pfad, pfeil, haltungZeile, stimme, rolle, datum, seitenLink, herkunft, demoHinweis, safeUrl, logo, extLink, quelleZeile } from './teile.js';
+import { kopf, pfad, pfeil, haltungZeile, stimme, rolle, datum, seitenLink, herkunft, demoHinweis, safeUrl, logo, extLink, quelleZeile, zitat } from './teile.js';
 import { profilVon } from '../parteiprofile.js';
 import { parteiNachrichten } from './nachrichten.js';
 import { einordnungBlock, skalaHtml } from './einordnung.js';
@@ -15,7 +15,7 @@ function profilBlock(p) {
   if (!saetze) return '';
   const text = saetze.map((s, i) => `${esc(s.text)}<sup class="fn" aria-label="${esc(tr('Source {n}', { n: i + 1 }))}">${i + 1}</sup>`).join(' ');
   const quellen = saetze.map(s => `<li><span class="meta">${tr(s.art === 'programm' ? 'Election programme 2025' : 'Outside source')}</span>
-    ${extLink(s.url, esc(s.quelle))}${s.zitat ? `<blockquote class="auszug">„${esc(s.zitat)}“</blockquote>` : ''}</li>`).join('');
+    ${extLink(s.url, esc(s.quelle))}${s.zitat ? `${zitat(s.zitat)}` : ''}</li>`).join('');
   return `<section class="profil" aria-labelledby="profil-titel">
     <p class="eyebrow" id="profil-titel">${tr('In short: what does the party {name} stand for?', { name: esc(p.name) })}</p>
     <p class="profil-text">${text}</p>

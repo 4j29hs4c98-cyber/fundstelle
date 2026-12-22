@@ -6,7 +6,7 @@ import { tr } from '../i18n.js';
 import { esc } from '../core.js';
 import { partei } from '../content.js';
 import { tatPruefen } from '../recherche.js';
-import { extLink, marke, datum } from './teile.js';
+import { extLink, marke, datum, zitat } from './teile.js';
 
 const MEHRHEIT = { ja: ['ja', '✓', 'Majority yes'], nein: ['nein', '✗', 'Majority no'], enthalten: ['enth', '–', 'Majority abstained'] };
 const wann = t => (t.datum ? `, ${esc(datum(t.datum))}` : '');
@@ -35,7 +35,7 @@ function antrag(t) {
 function meldung(t) {
   return `<article class="pos eigen beleg web"><div class="pos-head eigen-head"><span class="who">${marke(partei(t.partei))}</span></div>
     <p class="warum"><span class="eyebrow">${esc(t.titel)}</span>${esc(t.zusammenfassung)}</p>
-    <blockquote class="auszug">„${esc(t.auszug)}“</blockquote>
+    ${zitat(t.auszug)}
     <p class="meta">${extLink(t.url, esc(t.seite_name || tr('Web source')))}${wann(t)}</p></article>`;
 }
 

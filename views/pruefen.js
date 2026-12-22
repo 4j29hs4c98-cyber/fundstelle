@@ -3,7 +3,7 @@
 import { tr } from '../i18n.js';
 import { esc, S } from '../core.js';
 import { suche, partei, frage } from '../content.js';
-import { kopf, pfeil, seite, pdfSeite, datum, demoHinweis, safeUrl, auszugBlock, extLink, stimme, rolle } from './teile.js';
+import { kopf, pfeil, seite, datum, demoHinweis, safeUrl, auszugBlock, extLink, stimme, rolle, zitat, fundSeite, andereQuelle, marke } from './teile.js';
 import { P } from '../pruefung.js';
 
 // Wie die gesuchte Partei abgestimmt hat, nicht nur der Titel der Abstimmung. Nur genannte Parteien, alphabetisch wie ueberall;
@@ -20,10 +20,11 @@ function stimmenZeilen(a, parteien) {
 function ergebnis(r) {
   if (!r) return `<p class="note">${tr('For example: “SPD Mietpreisbremse” or “CO2-Preis Klimageld”.')}</p>`;
   const wer = r.parteien.map(p => esc(p.name)).join(', ');
-  const treffer = r.positionen.map(p => `<a class="card paper link" href="#frage/${esc(p.frage)}">
-      <span class="meta">${esc(partei(p.partei)?.name ?? '')} · ${esc(frage(p.frage)?.kurz ?? '')}</span>
+  const treffer = r.positionen.map(p => `<a class="card paper link fund" href="#frage/${esc(p.frage)}">${p.seite ? fundSeite(null, p.seite) : andereQuelle()}
+      <span class="pos-head"><span class="who">${marke(partei(p.partei))}</span></span>
+      <span class="meta">${esc(frage(p.frage)?.kurz ?? '')}</span>
       ${p.auszug ? auszugBlock(p.auszug, p.quelle) : `<p>${esc(p.text)}</p>`}
-      <span class="meta">${esc(p.quelle)}${p.seite ? `, ${pdfSeite(p.seite)}` : ''} ${pfeil}</span></a>`).join('');
+      <span class="meta">${esc(p.quelle)} ${pfeil}</span></a>`).join('');
   const abst = r.abstimmungen.map(a => {
     const f = frage(a.fragen[0]);
     const href = f ? `#frage/${esc(f.id)}` : safeUrl(a.url) ? esc(safeUrl(a.url)) : null;
@@ -52,7 +53,7 @@ const FEHLER = { zu_lang: 'The link or text is too long.', link_ungueltig: 'Only
 
 function befundHtml(b) {
   return `<li class="befund ${b.richtung}"><span class="meta">${tr(RICHTUNG[b.richtung])} · ${esc(b.seite)}</span>
-    <p>${esc(b.aussage)}</p><blockquote class="auszug">„${esc(b.auszug)}“</blockquote>
+    <p>${esc(b.aussage)}</p>${zitat(b.auszug)}
     <p class="meta">${extLink(b.url, `${esc(b.titel || b.seite)} ${pfeil}`)}</p></li>`;
 }
 
@@ -67,7 +68,7 @@ export function pruefungHtml() {
   const belege = ['stuetzt', 'widerlegt', 'ergaenzt'].map(gruppe).join('');
   return `<article class="card faktencheck urteil-${r.urteil}">
     <span class="eyebrow">${tr('Checked claim')}</span>
-    <blockquote class="auszug">„${esc(r.behauptung)}“</blockquote>
+    <p class="behauptung">„${esc(r.behauptung)}“</p>
     ${P.url && !r.linkGelesen ? `<p class="meta">${tr('The link could not be opened. The check is based on the text you pasted.')}</p>` : ''}
     <p class="urteil"><span class="urteil-label">${tr('Verdict')}</span> <b>${tr(URTEIL[r.urteil])}</b></p>
     ${r.grund ? `<p class="meta">${tr(GRUND[r.grund])}</p>` : ''}

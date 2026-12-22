@@ -86,16 +86,29 @@ export const demoHinweis = () => (ZEIGE_KI_HINWEIS && C.ungeprueft ? `<details c
 export const pdfSeite = n => tr('PDF page {n}', { n });
 // Ausschussberichte geben Fraktionen nur in indirekter Rede wieder: dann keine Anfuehrungszeichen, sondern ein Hinweis.
 export const istIndirekt = quelle => /indirekte Rede/i.test(quelle ?? '');
+// Woertliches Zitat, die Zeilen mit dem Marker angestrichen. Der Text kommt roh herein und wird hier escaped.
+export const zitat = text => `<blockquote class="auszug"><span class="zeile">„${esc(text)}“</span></blockquote>`;
 export const auszugBlock = (auszug, quelle) => (istIndirekt(quelle)
   ? `<blockquote class="auszug indirekt"><span class="meta">${tr('Committee report, paraphrased:')}</span> ${esc(auszug)}</blockquote>`
-  : `<blockquote class="auszug">„${esc(auszug)}“</blockquote>`);
-// Kleine, ruhige Quellenzeile unter einer Aussage: "Quelle: Wahlprogramm 2025, PDF-Seite 12 ->".
-// Die Seite oeffnet den Programm-Leser, eine Web-Quelle oeffnet sich extern (nur https).
+  : zitat(auszug));
+// Die Fundstelle: PDF-Seite gross in der Randspalte (.pos und .fund lassen dort Platz). href fuehrt in den Programm-Leser
+// oder, mit extern, zum Original (nur https). Der Text bleibt "PDF-Seite 39", die Zahl ist nur anders gesetzt.
+export function fundSeite(href, n, extern = false) {
+  const text = esc(pdfSeite(n)).replace(String(n), `<b>${esc(n)}</b>`);
+  const ziel = extern ? safeUrl(href) : href;
+  if (!ziel) return `<span class="fund-seite">${text}</span>`;
+  return `<a class="fund-seite" href="${esc(ziel)}"${extern ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
+}
+// Stelle ohne Seite im Programm (Antrag, Ausschussbericht, Wahl-O-Mat): der Rand sagt es, statt leer zu bleiben.
+export const andereQuelle = () => `<span class="fund-seite ohne">${tr('Other source')}</span>`;
+export const programmLink = (parteiId, n) => `#programm/${parteiId}/${n}`;
+// Quelle einer Aussage: die PDF-Seite steht in der Randspalte und oeffnet den Programm-Leser, der Name der Quelle klein
+// unter dem Text. Eine Web-Quelle oeffnet sich extern (nur https).
 export function quelleZeile(parteiId, pos) {
   const text = esc(pos?.quelle ?? '');
-  const inhalt = pos?.seite ? seitenLink(parteiId, pos.seite, `${text ? `${text}, ` : ''}${pdfSeite(pos.seite)}`)
-    : pos?.url ? extLink(pos.url, `${text} <span aria-hidden="true">↗</span>`) : text;
-  return inhalt ? `<p class="src">${tr('Source: {s}', { s: inhalt })}</p>` : '';
+  if (pos?.seite) return `<p class="src">${fundSeite(programmLink(parteiId, pos.seite), pos.seite)}${text ? tr('Source: {s}', { s: text }) : ''}</p>`;
+  const inhalt = pos?.url ? extLink(pos.url, `${text} <span aria-hidden="true">↗</span>`) : text;
+  return inhalt ? `<p class="src">${andereQuelle()}${tr('Source: {s}', { s: inhalt })}</p>` : '';
 }
 
 // Auf jeder Inhaltsseite: Stand, ob KI beteiligt war, und der Weg, einen Fehler zu melden.

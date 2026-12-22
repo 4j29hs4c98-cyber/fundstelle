@@ -8,7 +8,7 @@ import { tr, plural } from '../i18n.js';
 import { esc, list, get } from '../core.js';
 import { partei, thema, positionenZuFrage, frageSuche } from '../content.js';
 import { R, MIN_LAENGE, MAX_LAENGE } from '../recherche.js';
-import { kopf, herkunftPfad, pfeil, marke, extLink, pdfSeite, datum, haltung, seitenLink } from './teile.js';
+import { kopf, herkunftPfad, pfeil, marke, extLink, pdfSeite, datum, haltung, seitenLink, zitat, fundSeite } from './teile.js';
 import { belegListe, personStatus, ohneMandat, PERSON_HINWEIS } from './person.js';
 import { tatenHtml } from './taten.js';
 import { personNachrichten } from './nachrichten.js';
@@ -25,10 +25,10 @@ function karte(e) {
   const p = partei(e.partei);
   const b = Object.hasOwn(BUBBLE, e.haltung) ? BUBBLE[e.haltung] : null;
   const bubble = b ? `<span class="bubble ${b[0]}"><span aria-hidden="true">${b[1]}</span> ${tr(b[2])}</span>` : '';
-  return `<article class="pos eigen"><div class="pos-head eigen-head">${bubble}<span class="who">${marke(p)}</span></div>
+  return `<article class="pos eigen">${fundSeite(pdfLink(e.quelle_url, e.seite), e.seite, true)}<div class="pos-head eigen-head">${bubble}<span class="who">${marke(p)}</span></div>
     <p class="warum"><span class="eyebrow">${tr(b ? b[3] : 'Position')}</span>${esc(e.zusammenfassung)}</p>
-    <blockquote class="auszug">„${esc(e.auszug)}“</blockquote>
-    <p class="meta">${extLink(pdfLink(e.quelle_url, e.seite), esc(tr('Election programme 2025')) + ', ' + pdfSeite(e.seite))}</p></article>`;
+    ${zitat(e.auszug)}
+    <p class="meta">${extLink(pdfLink(e.quelle_url, e.seite), esc(tr('Election programme 2025')))}</p></article>`;
 }
 
 const ergebnisListe = liste => (liste.length
@@ -95,7 +95,7 @@ function gespeichertes(id) {
 // Schon aufbereitete Fragen zur eigenen Frage, vor der Recherche des Agenten. Hoechstens drei, nach Zahl der Treffer.
 function antwortKarte(f) {
   const zeilen = positionenZuFrage(f.id).map(p => `<li>${marke(partei(p.partei), 'klein', 'b')}
-    <span class="stance">${haltung(p.haltung)}</span>${p.seite ? seitenLink(p.partei, p.seite) : ''}</li>`).join('');
+    <span class="stance">${haltung(p.haltung)}</span>${p.seite ? seitenLink(p.partei, p.seite, pdfSeite(p.seite)) : ''}</li>`).join('');
   return `<article class="card"><span class="meta">${esc(thema(f.thema)?.titel ?? '')}</span><h3>${esc(f.frage)}</h3>
     <ul class="mini">${zeilen}</ul>
     <div class="row"><a class="go" href="#frage/${esc(f.id)}">${tr('All details')} ${pfeil}</a>

@@ -3,22 +3,25 @@
 import { tr, plural } from '../i18n.js';
 import { esc } from '../core.js';
 import { frage, thema, partei, positionenZuFrage, argumenteZuFrage, abstimmungenZuFrage, aussagenZuFrage } from '../content.js';
-import { kopf, pfad, merkKnopf, haltungZeile, stimme, rolle, datum, pdfSeite, herkunft, demoHinweis, extLink, marke, seitenLink, pfeil, quelleZeile, auszugBlock } from './teile.js';
+import { kopf, pfad, merkKnopf, haltungZeile, stimme, rolle, datum, pdfSeite, herkunft, demoHinweis, extLink, marke, seitenLink, pfeil, quelleZeile, auszugBlock, fundSeite, andereQuelle, programmLink } from './teile.js';
 import { aussagenBlock } from './parteien.js';
 import { begriffeBlock } from './grundlagen.js';
 
 const quelleLink = (url, text) => extLink(url, esc(text));
 
+// Randspalte: PDF-Seite im Programm, sonst der Hinweis, dass die Stelle nicht aus dem Programm stammt.
+const rand = p => (p.seite ? fundSeite(programmLink(p.partei, p.seite), p.seite) : andereQuelle());
+
 function positionKarte(p) {
   const pt = partei(p.partei);
   const stelle = p.seite ? `<details class="stelle"><summary>${esc(p.quelle)}, ${pdfSeite(p.seite)}</summary>
       ${p.auszug ? auszugBlock(p.auszug, p.quelle) : ''}
-      <p class="meta">${seitenLink(p.partei, p.seite, tr('Read on page {n} in the programme', { n: p.seite }))}</p></details>`
+      <p class="meta">${seitenLink(p.partei, p.seite, tr('Read on PDF page {n} in the programme', { n: p.seite }))}</p></details>`
     : p.url ? `<details class="stelle"><summary>${esc(p.quelle)}</summary>
       ${p.auszug ? auszugBlock(p.auszug, p.quelle) : ''}
       <p class="meta">${extLink(p.url, tr('Open source'))}</p></details>`
     : quelleZeile(p.partei, p);
-  return `<article class="pos">
+  return `<article class="pos">${rand(p)}
     <div class="pos-head"><a class="who" href="#partei/${esc(p.partei)}">${marke(pt)}</a></div>
     ${haltungZeile(p.haltung)}
     <p>${esc(p.text)}</p>${stelle}</article>`;
@@ -62,8 +65,8 @@ export function viewFrage(id) {
   <p><a class="btn" href="#vergleich//${esc(f.thema)}">${tr('Compare parties')} ${pfeil}</a></p>
 
   <h2 class="eyebrow section-label">${tr('What the parties say would change')}</h2>
-  ${angekuendigt.length ? `<div class="cards">${angekuendigt.map(p => `<article class="card paper"><h3>${esc(partei(p.partei)?.name ?? '')}</h3>
-      <p>${esc(p.aenderung)}</p><p class="meta">${esc(p.quelle)}${p.seite ? `, ${pdfSeite(p.seite)}` : ''}</p></article>`).join('')}</div>
+  ${angekuendigt.length ? `<div class="cards">${angekuendigt.map(p => `<article class="card fund">${rand(p)}<h3>${esc(partei(p.partei)?.name ?? '')}</h3>
+      <p>${esc(p.aenderung)}</p><p class="meta">${esc(p.quelle)}</p></article>`).join('')}</div>
     <p class="note small">${tr('Only what each programme itself announces. The app does not predict effects of its own.')}</p>`
     : `<p class="note">${tr('No programme names a concrete change.')}</p>`}
 

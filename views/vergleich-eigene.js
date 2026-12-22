@@ -8,7 +8,7 @@ import { esc } from '../core.js';
 import { partei } from '../content.js';
 import { R, MAX_LAENGE, tatPruefen } from '../recherche.js';
 import { rechercheKopf, ergebnisHtml } from './eigene.js';
-import { marke, extLink, pdfSeite } from './teile.js';
+import { marke, extLink, pdfSeite, zitat } from './teile.js';
 
 const MEHRHEIT = { ja: 'Majority yes', nein: 'Majority no', enthalten: 'Majority abstained' };
 const pdfLink = (url, seite) => (url ? `${url.split('#')[0]}#page=${seite}` : null);
@@ -19,7 +19,7 @@ function programm(e, fertig) {
   if (!e) return `<p class="meta">${fertig ? tr('No matching passage in the programme.') : tr('Reading the programme …')}</p>`;
   const richtung = e.haltung === 'dafuer' ? `<span class="bubble ja"><span aria-hidden="true">✓</span> ${tr('Yes')}</span>`
     : e.haltung === 'dagegen' ? `<span class="bubble nein"><span aria-hidden="true">✗</span> ${tr('No')}</span>` : '';
-  return `${richtung}<p>${esc(e.zusammenfassung)}</p><blockquote class="auszug">„${esc(e.auszug)}“</blockquote>
+  return `${richtung}<p>${esc(e.zusammenfassung)}</p>${zitat(e.auszug)}
     <p class="meta">${extLink(pdfLink(e.quelle_url, e.seite), esc(tr('Election programme 2025')) + ', ' + pdfSeite(e.seite))}</p>`;
 }
 
