@@ -82,6 +82,25 @@ test('Nachpruefen findet die Fundstelle oder sagt klar, dass es keine gibt', asy
   await expect(page.locator('.card.paper').first()).toContainText('Klimageld');
 });
 
+test('Pruefen findet auch Programmaussagen aus den Parteiprofilen, mit Partei, Quelle und PDF-Seite', async ({ page }) => {
+  const suchen = async q => { await page.fill('#suche-q', q); await page.press('#suche-q', 'Enter'); };
+  await page.goto('/#pruefen');
+  await suchen('Mindestlohn');
+  const karten = page.locator('.card.paper');
+  await expect(karten).toHaveCount(3);
+  for (const [i, [name, seite]] of [['BSW', 3], ['SPD', 23], ['SSW', 8]].entries()) {
+    await expect(karten.nth(i).locator('.who')).toContainText(name);
+    await expect(karten.nth(i)).toContainText(`PDF page ${seite}`);
+    await expect(karten.nth(i)).toHaveAttribute('href', new RegExp(`^https://.*#page=${seite}$`));
+  }
+  await expect(page.getByText('No passage recorded in Fundstelle yet')).toHaveCount(0);
+  await suchen('SPD Mindestlohn');
+  await expect(karten).toHaveCount(1);
+  await expect(karten.locator('.who')).toContainText('SPD');
+  await suchen('Quastenflosser');
+  await expect(page.getByText('No passage recorded in Fundstelle yet')).toBeVisible();
+});
+
 test('Start ohne fremde Server: die Seite erscheint, auch wenn Bibliothek und Schriften nie antworten', async ({ page }) => {
   await page.route('**/cdn.jsdelivr.net/**', () => {});
   await page.route('**/fonts.googleapis.com/**', () => {});

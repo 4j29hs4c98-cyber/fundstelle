@@ -11,6 +11,7 @@
 
 import { PARTEIEN_DE } from './katalog.js';
 import { EINGEBAUT, T } from './inhalt-2025.js';
+import { profilVon } from './parteiprofile.js';
 
 // Gemerkte Themen aus Version 1 trugen Kurznamen statt IDs. Werden weiter gelesen (Datenregel: altes Format lesbar halten).
 export const ALTE_THEMEN = { wohnen: T.wohnen, klima: T.klima, rente: T.rente };
@@ -97,7 +98,7 @@ export const tageBis = (datum, heute = new Date()) => Math.round((new Date(datum
 
 // Nachpruefen: reine Wortsuche. Eine genannte Partei grenzt auf ihr Programm ein; danach muss jedes uebrige
 // Wort ab drei Buchstaben vorkommen (Frage, Zusammenfassung, Auszug, angekuendigte Aenderung). Durchsucht werden nur
-// die erfassten Stellen, nicht die ganzen Programme. Fuellwoerter wie "will" zaehlen nicht.
+// die erfassten Stellen und die Programmaussagen der Parteiprofile, nicht die ganzen Programme. Fuellwoerter wie "will" zaehlen nicht.
 // Findet nur, was woertlich dasteht; ob eine bessere Suche noetig ist, zeigt erst der Test mit echten Programmen.
 const norm = s => String(s ?? '').toLocaleLowerCase('de').normalize('NFKD').replace(/[̀-ͯ]/g, '');
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
@@ -115,11 +116,14 @@ export function suche(text) {
   if (!woerter.length && !gemeint.length) return null;
   const passt = s => { const h = norm(s); return woerter.every(w => h.includes(w)); };
   const stelle = p => [frage(p.frage)?.frage, p.text, p.auszug].join(' ');
+  // Aussagen aus "Kurz gesagt" gehoeren zu keiner Frage. Die PDF-Seite steht in der Adresse des Originals.
+  const ausProfilen = (gemeint.length ? gemeint : C.parteien).flatMap(p => (profilVon(p.id) ?? []).filter(s => s.art === 'programm')
+    .map(s => ({ partei: p.id, frage: null, text: s.text, auszug: s.zitat, quelle: s.quelle, url: s.url, seite: Number(s.url.match(/#page=(\d+)/)?.[1]) || null })));
   return {
     parteien: gemeint,
     // nurAenderung: das Gesuchte steht erst in der angekuendigten Aenderung, die Trefferkarte zeigt sie dann mit an.
-    positionen: C.positionen.filter(p => p.seite && (!gemeint.length || gemeint.some(g => g.id === p.partei))
-      && passt(`${stelle(p)} ${p.aenderung ?? ''}`)).map(p => ({ ...p, nurAenderung: !passt(stelle(p)) })).sort(nachName),
+    positionen: [...C.positionen.filter(p => p.seite && (!gemeint.length || gemeint.some(g => g.id === p.partei))), ...ausProfilen]
+      .filter(p => passt(`${stelle(p)} ${p.aenderung ?? ''}`)).map(p => ({ ...p, nurAenderung: !passt(stelle(p)) })).sort(nachName),
     abstimmungen: woerter.length ? C.abstimmungen.filter(a => passt([a.titel, a.parlament].join(' '))) : [],
   };
 }

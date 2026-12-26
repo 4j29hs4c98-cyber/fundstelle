@@ -13,10 +13,11 @@ export const bereit = new Promise(r => { feststeht = r; });
 // Die Bibliothek kommt von einem fremden Server. Sie wird erst nach dem ersten Zeichnen eingebunden, damit die App auch
 // startet, wenn er nicht antwortet. Die Adresse mit fester Version steht in index.html.
 const LADEN_HOECHSTENS = 15000; // danach laeuft die App ohne Verbindung weiter, bis sie neu geladen wird
+const BIBLIOTHEK = document.querySelector('link[rel="preload"][as="script"]')?.href;
 const bibliothekLaden = () => new Promise(fertig => {
   if (window.supabase?.createClient) { fertig(); return; }
   const s = document.createElement('script');
-  s.src = document.querySelector('link[rel="preload"][as="script"]').href;
+  s.src = BIBLIOTHEK;
   s.onload = s.onerror = () => fertig();
   document.head.append(s);
   setTimeout(fertig, LADEN_HOECHSTENS);

@@ -20,12 +20,14 @@ function stimmenZeilen(a, parteien) {
 function ergebnis(r) {
   if (!r) return `<p class="note">${tr('For example: “SPD Mietpreisbremse” or “CO2-Preis Klimageld”.')}</p>`;
   const wer = r.parteien.map(p => esc(p.name)).join(', ');
-  const treffer = r.positionen.map(p => `<a class="card paper link fund" href="#frage/${esc(p.frage)}">${p.seite ? fundSeite(null, p.seite) : andereQuelle()}
+  // Aussagen aus den Parteiprofilen gehoeren zu keiner Frage, ihre Karte oeffnet das Original auf der PDF-Seite.
+  const ziel = p => (p.frage ? `href="#frage/${esc(p.frage)}"` : `href="${esc(safeUrl(p.url) ?? `#partei/${p.partei}`)}"${safeUrl(p.url) ? ' target="_blank" rel="noopener"' : ''}`);
+  const treffer = r.positionen.map(p => `<a class="card paper link fund" ${ziel(p)}>${p.seite ? fundSeite(null, p.seite) : andereQuelle()}
       <span class="pos-head"><span class="who">${marke(partei(p.partei))}</span></span>
-      <span class="meta">${esc(frage(p.frage)?.kurz ?? '')}</span>
+      ${p.frage ? `<span class="meta">${esc(frage(p.frage)?.kurz ?? '')}</span>` : `<p>${esc(p.text)}</p>`}
       ${p.auszug ? auszugBlock(p.auszug, p.quelle) : `<p>${esc(p.text)}</p>`}
       ${p.nurAenderung ? `<p>${tr('Announced change:')} ${esc(p.aenderung)}</p>` : ''}
-      <span class="meta">${esc(p.quelle)} ${pfeil}</span></a>`).join('');
+      <span class="meta">${esc(p.quelle)} ${p.frage ? pfeil : '<span aria-hidden="true">↗</span>'}</span></a>`).join('');
   const abst = r.abstimmungen.map(a => {
     const f = frage(a.fragen[0]);
     const href = f ? `#frage/${esc(f.id)}` : safeUrl(a.url) ? esc(safeUrl(a.url)) : null;
