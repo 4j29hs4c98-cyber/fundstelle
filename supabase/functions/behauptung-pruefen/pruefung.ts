@@ -53,6 +53,12 @@ export function eingabe(body: unknown): { url: URL | null; text: string } | { fe
   return { url, text };
 }
 
+// Erste sichere Adresse in einem geteilten Text ("Schau mal: https://vm.tiktok.com/abc/!").
+export function linkAus(text: string): string | null {
+  for (const t of text.match(/https:\/\/[^\s<>"']+/g) ?? []) { const u = sichererLink(t.replace(/[.,;:!?)\]]+$/, '')); if (u) return u.href; }
+  return null;
+}
+
 const RANG: Record<Urteil, number> = { nicht_belegbar: 0, teilweise: 1, stimmt: 2, stimmt_nicht: 2 };
 
 // Feste Regel im Code (nicht der KI ueberlassen): "stimmt" oder "stimmt nicht" nur mit Belegen von mindestens zwei

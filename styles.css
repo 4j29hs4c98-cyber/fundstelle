@@ -344,6 +344,7 @@ details.mehr { margin: var(--s-1) 0 var(--s-3); }
 .news { list-style: none; margin: var(--s-2) 0 var(--s-3); padding: 0; } .news li { display: grid; padding: 0 0 10px; border-top: 1px solid var(--line); }
 .section-label + .news > li:first-child, .card .news > li:first-child { border-top: 0; }
 .news a { padding: 11px 0; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; text-decoration-color: var(--line-strong); }
+.kopierbar { display: inline-block; max-width: 100%; overflow-wrap: anywhere; font-size: var(--t-s); margin: 4px 0; } .schritte { display: grid; gap: 12px; padding-left: 1.3em; }
 .link-form { display: grid; gap: 6px; margin: var(--s-3) 0; font-size: var(--t-s); } .link-form input, .link-form textarea { font-size: var(--t-m); } .link-form label:not(:first-child) { margin-top: 6px; } .link-form .btn { justify-self: start; margin-top: 8px; }
 .laeuft { display: flex; align-items: center; gap: 8px; }
 .spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: dreh .8s linear infinite; }

@@ -7,7 +7,8 @@ import { render, applyLang, applyTheme } from './render.js';
 import { WAHLARTEN, BUNDESLAENDER } from './katalog.js';
 import { C } from './content.js';
 import { R, tippen, abbrechen } from './recherche.js';
-import { pruefen } from './pruefung.js';
+import { pruefen, schluesselSetzen } from './pruefung.js';
+import { hinweisSetzen, geteiltesVergessen } from './teilen.js';
 import { tiefeStarten } from './tiefe.js';
 import { pruefungZeichnen } from './views/pruefen.js';
 import { rechercheZeichnen } from './views/vergleich-eigene.js';
@@ -61,13 +62,18 @@ export const actions = {
   'alle-wahlen'() { S.alleWahlen = !S.alleWahlen; render(); },
   theme({ v }) { try { localStorage.setItem('theme', v); } catch {} applyTheme(); render(); },
   lang({ v }) { applyLang(v); render(); },
+  // Erlaubnis fuer Mitteilungen nur hier erfragen, direkt nach dem Tippen, nie beim Start der App.
+  async teilen({ v }) { if (!await hinweisSetzen(v === 'hinweis')) toast('Notifications are blocked. Please allow them for Fundstelle in your device settings.'); render(); },
+  async 'schluessel-neu'() { if (!await schluesselSetzen(true)) toast('Something went wrong. Try again.'); render(); },
+  async 'schluessel-loeschen'() { toast(await schluesselSetzen(false) ? 'Key deleted. The shortcut no longer works.' : 'Something went wrong. Try again.'); render(); },
+  async kopieren({ text }) { await navigator.clipboard.writeText(text); toast('Copied'); },
   async 'sign-up'(_, el) {
     const f = el.closest('form'); if (!f.reportValidity()) return;
     const fd = new FormData(f);
     try { const inNow = await sync.signUp(fd.get('email').trim(), fd.get('password')); toast(inNow ? 'Signed in' : 'Check your email and confirm, then sign in here.'); }
     catch (e) { toast(sync.friendly(e)); }
   },
-  async 'sign-out'() { if (!confirm(tr('Sign out? Your data stays on this device.'))) return; await sync.signOut(); render(); },
+  async 'sign-out'() { if (!confirm(tr('Sign out? Your data stays on this device.'))) return; await sync.signOut(); await geteiltesVergessen(); render(); },
   export() {
     const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), records: [...S.recs.values()] }, null, 2)], { type: 'application/json' });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `backup-${new Date().toISOString().slice(0, 10)}.json` });

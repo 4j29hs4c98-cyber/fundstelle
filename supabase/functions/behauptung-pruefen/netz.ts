@@ -2,6 +2,7 @@
 // Geheimnis (nur in Supabase): ANTHROPIC_API_KEY. Jeder Aufruf hat ein Zeitlimit und endet, wenn die App abbricht.
 import { htmlText } from './text.ts';
 import { sichererLink, aufListe, privateAdresse } from './pruefung.ts';
+import { netzwerkVon, tiktokLesen, instagramLesen, vttText, UNTERTITEL_SEITEN, type Beitrag } from './sozial.ts';
 
 export const MODELL = 'claude-sonnet-5-5';
 export const frist = (ms: number, signal?: AbortSignal) => (signal ? AbortSignal.any([AbortSignal.timeout(ms), signal]) : AbortSignal.timeout(ms));
@@ -83,14 +84,16 @@ export function ohneBloecke(html: string): string {
   return out + html.slice(i);
 }
 
+type Abruf = { roh: string; url: URL };
+
 // Weiterleitungen von Hand, jede Station wird erneut geprueft. liste: nur diese Seiten (Belege); ohne liste jede
 // sichere, oeffentliche https-Adresse (der eingefuegte Link). Gelesen wird nur Text, nie ausgefuehrt.
-export async function seiteLaden(start: URL, signal?: AbortSignal, liste?: string[]): Promise<Seite | null> {
+async function abrufen(start: URL, signal?: AbortSignal, liste?: string[], timeoutMs = SEITE_TIMEOUT_MS): Promise<Abruf | null> {
   const ok = (u: URL | null) => (u && (!liste || aufListe(u, liste)) ? u : null);
   let url = ok(start);
   for (let i = 0; url && i <= MAX_WEITERLEITUNGEN; i++) {
     if (!(await oeffentlich(url))) { console.log('Adresse nicht oeffentlich:', url.hostname); return null; }
-    const r: Response = await fetch(url, { signal: frist(SEITE_TIMEOUT_MS, signal), redirect: 'manual',
+    const r: Response = await fetch(url, { signal: frist(timeoutMs, signal), redirect: 'manual',
       headers: { 'User-Agent': 'Fundstelle-Schulprojekt/1.0', Accept: 'text/html,application/xhtml+xml' } });
     if (r.status >= 300 && r.status < 400) {
       await r.body?.cancel();
@@ -101,10 +104,39 @@ export async function seiteLaden(start: URL, signal?: AbortSignal, liste?: strin
     if (!r.ok || !/html|xml|text/i.test(typ) || Number(r.headers.get('content-length') ?? 0) > SEITE_MAX_BYTES) { await r.body?.cancel(); return null; }
     const roh = await begrenztLesen(r, SEITE_MAX_BYTES);
     if (roh === null) return null;
-    const html = ohneBloecke(roh);
-    const titel = meta(html, 'og:title') || htmlText(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
-    const beschreibung = meta(html, 'og:description') || meta(html, 'description');
-    return { text: htmlText(html).replace(/[<>]/g, ' '), titel: titel.slice(0, 300), beschreibung: beschreibung.slice(0, 1000), url };
+    return { roh, url };
   }
   return null;
+}
+
+function alsSeite({ roh, url }: Abruf): Seite {
+  const html = ohneBloecke(roh);
+  const titel = meta(html, 'og:title') || htmlText(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
+  const beschreibung = meta(html, 'og:description') || meta(html, 'description');
+  return { text: htmlText(html).replace(/[<>]/g, ' '), titel: titel.slice(0, 300), beschreibung: beschreibung.slice(0, 1000), url };
+}
+
+export async function seiteLaden(start: URL, signal?: AbortSignal, liste?: string[], timeoutMs?: number): Promise<Seite | null> {
+  const a = await abrufen(start, signal, liste, timeoutMs);
+  return a && alsSeite(a);
+}
+
+// Der geteilte oder eingefuegte Link. Bei TikTok und Instagram zaehlen nur Beschreibung und Untertitel des Beitrags:
+// der uebrige Seitentext (Menues, Anmeldeseite) ist keine Behauptung und wuerde nur eine teure, sinnlose Suche ausloesen.
+export async function beitragLaden(start: URL, signal?: AbortSignal, timeoutMs?: number): Promise<Beitrag | null> {
+  const a = await abrufen(start, signal, undefined, timeoutMs);
+  if (!a) return null;
+  const netzwerk = netzwerkVon(a.url);
+  if (netzwerk === 'instagram') return instagramLesen(a.url, meta(ohneBloecke(a.roh), 'og:description'));
+  if (netzwerk === 'tiktok') {
+    const t = tiktokLesen(a.roh);
+    if (!t) return null;
+    const u = t.untertitel ? sichererLink(t.untertitel) : null;
+    const vtt = u ? await abrufen(u, signal, UNTERTITEL_SEITEN, timeoutMs).catch(err => { if (signal?.aborted) throw err; return null; }) : null;
+    const gesprochen = vtt ? vttText(vtt.roh) : '';
+    const text = [t.beschreibung, gesprochen].filter(Boolean).join('\n');
+    return text ? { text, gelesen: gesprochen ? 'untertitel' : 'beschreibung' } : null;
+  }
+  const s = alsSeite(a);
+  return { text: [s.titel, s.beschreibung, s.text].filter(Boolean).join('\n'), gelesen: 'seite' };
 }

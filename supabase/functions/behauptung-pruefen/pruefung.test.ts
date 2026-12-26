@@ -1,6 +1,9 @@
 // pruefung.test.ts — `deno test --no-config supabase/functions/behauptung-pruefen/pruefung.test.ts`
 import { assertEquals } from 'jsr:@std/assert@1';
-import { sichererLink, eingabe, urteilFestlegen, gesperrteSeiten, privateAdresse, stammVon, QUELLEN, type Befund } from './pruefung.ts';
+import { netzwerkVon, tiktokLesen, instagramLesen, vttText } from './sozial.ts';
+import { neuerSchluessel, fingerabdruck, nutzerAus, passt } from './schluessel.ts';
+import { kurzText } from './antwort.ts';
+import { sichererLink, linkAus, eingabe, urteilFestlegen, gesperrteSeiten, privateAdresse, stammVon, QUELLEN, type Befund } from './pruefung.ts';
 
 const b = (seite: string, richtung: Befund['richtung'], stamm = seite): Befund => ({ aussage: 'x', auszug: 'y', url: `https://${seite}/a`, seite, stamm, titel: '', richtung });
 
@@ -52,4 +55,43 @@ Deno.test('Gesperrte Seiten aus der Fehlermeldung lesen', () => {
   assertEquals(gesperrteSeiten('irgendein Fehler', QUELLEN), []);
   assertEquals(gesperrteSeiten(`allowed_domains: ${QUELLEN.join(', ')}`, QUELLEN), []);   // Echo der ganzen Liste
   assertEquals(gesperrteSeiten('notbund.de is blocked', QUELLEN), []);
+});
+
+Deno.test('Geteilter Text: erste sichere Adresse, ohne Satzzeichen am Ende', () => {
+  assertEquals(linkAus('Schau mal: https://vm.tiktok.com/ZNabc/!'), 'https://vm.tiktok.com/ZNabc/');
+  assertEquals(linkAus('http://x.de https://localhost/ kein Link'), null);
+});
+
+Deno.test('TikTok: Beschreibung und deutsche Originaluntertitel, sonst nichts', () => {
+  const daten = (video: unknown) => `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({ __DEFAULT_SCOPE__: { 'webapp.video-detail': { itemInfo: { itemStruct: video } } } })}</script>`;
+  const t = tiktokLesen(daten({ desc: 'Die Rente sinkt.', video: { subtitleInfos: [
+    { LanguageCodeName: 'eng-US', Source: 'MT', Url: 'https://a.tiktokcdn.com/en' }, { LanguageCodeName: 'deu-DE', Source: 'ASR', Url: 'https://a.tiktokcdn.com/de' }] } }));
+  assertEquals(t, { beschreibung: 'Die Rente sinkt.', untertitel: 'https://a.tiktokcdn.com/de' });
+  assertEquals(tiktokLesen(daten({ desc: 'x' }))?.untertitel, null);
+  assertEquals(tiktokLesen('<html>Bitte anmelden</html>'), null);
+  assertEquals(vttText('WEBVTT\n\n1\n00:00:00.440 --> 00:00:02.800\nDie Rente\n\n00:00:03.000 --> 00:00:04.000\nsinkt 2027.\n'), 'Die Rente sinkt 2027.');
+  assertEquals(vttText('<html>Fehler</html>'), '');
+});
+
+Deno.test('Instagram: nur der Text eines Beitrags, nie Profil oder Anmeldeseite', () => {
+  const u = new URL('https://www.instagram.com/p/abc/');
+  assertEquals(instagramLesen(u, '48K likes, 3 comments - name on December 26, 2026: "Zitat "Rente" sinkt."')?.text, 'Zitat "Rente" sinkt.');
+  assertEquals(instagramLesen(u, '48K likes, 3 comments - name on December 26, 2026: "Die Rente sinkt". ')?.text, 'Die Rente sinkt');
+  assertEquals(instagramLesen(new URL('https://www.instagram.com/name/'), '7M Followers: "x"'), null);
+  assertEquals(instagramLesen(u, 'Melde dich an'), null);
+  assertEquals([netzwerkVon(u), netzwerkVon(new URL('https://vm.tiktok.com/x')), netzwerkVon(new URL('https://nottiktok.com/x'))], ['instagram', 'tiktok', null]);
+});
+
+Deno.test('Schluessel: passt nur zum eigenen Fingerabdruck', async () => {
+  const id = '11111111-2222-3333-4444-555555555555', k = neuerSchluessel(id);
+  assertEquals(nutzerAus(k), id);
+  assertEquals(await passt(k, await fingerabdruck(k)), true);
+  assertEquals(await passt(neuerSchluessel(id), await fingerabdruck(k)), false);
+  for (const v of [undefined, null, '', 'x']) assertEquals(await passt(k, v), false);
+  for (const v of ['', id, `${id}.abc`, `${k} `, 5]) assertEquals(nutzerAus(v), null);
+});
+
+Deno.test('Mitteilung: nennt Urteil, Behauptung und was gelesen wurde', () => {
+  const t = kurzText({ urteil: 'stimmt_nicht', behauptung: 'Die Rente sinkt.', begruendung: 'Sie steigt.', gelesen: 'beschreibung' }, true);
+  assertEquals(t, 'Stimmt nicht (vorläufig): „Die Rente sinkt.“\nSie steigt.\nGeprüft: nur die Beschreibung, nicht das Video.');
 });

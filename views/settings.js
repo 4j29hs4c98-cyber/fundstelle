@@ -5,6 +5,8 @@ import { esc } from '../core.js';
 import { WAHLARTEN, BUNDESLAENDER } from '../katalog.js';
 import { themenSortiert } from '../content.js';
 import { profil } from '../profil.js';
+import { FUNKTION, K } from '../pruefung.js';
+import { hinweisAn, hinweisMoeglich } from '../teilen.js';
 
 // Profil: welche Wahlen und Themen interessieren. Start, Wahltermine und Vergleich richten sich danach.
 function profilPanel() {
@@ -22,6 +24,32 @@ function profilPanel() {
       ${box('hinweise', '1', pr.hinweise, tr('Show notes before my elections'))}
       <div class="row"><button class="btn primary">${tr('Save profile')}</button></div>
     </form></section>`;
+}
+
+// Beitraege aus Instagram und TikTok pruefen: Android ueber das Teilen-Menue, iPhone und iPad ueber einen Kurzbefehl,
+// weil Apple Web-Apps nicht ins Teilen-Menue laesst.
+function teilenPanel(angemeldet) {
+  const an = hinweisAn();
+  const wahl = (v, aktiv, text) => `<button data-action="teilen" data-v="${v}" aria-pressed="${aktiv}">${text}</button>`;
+  const kopierbar = (name, wert) => `<li>${name}<br><code class="kopierbar">${esc(wert)}</code> <button class="btn" data-action="kopieren" data-text="${esc(wert)}">${tr('Copy')}</button></li>`;
+  const anleitung = angemeldet && K.schluessel ? `<p class="notice">${tr('This key is shown only once. Treat it like a password: anyone who has it can start checks in your name.')}</p>
+      <ol class="schritte"><li>${tr('Open the Shortcuts app, create a new shortcut and turn on “Show in Share Sheet” in its details. Allow only URLs.')}</li>
+      <li>${tr('Add the action “Get Contents of URL”. Paste this address, choose the method POST and the request body JSON.')}</li>
+      ${kopierbar(tr('Address'), FUNKTION)}
+      <li>${tr('Add a text field named “url” and choose “Shortcut Input” as its value.')}</li>
+      ${kopierbar(tr('Add a second text field named “schluessel” with this value:'), K.schluessel)}
+      <li>${tr('Add the action “Show Notification” with “Contents of URL” as its text. Name the shortcut “Fundstelle”.')}</li></ol>` : '';
+  return `<section class="panel" id="teilen"><h2>${tr('Check shared posts')}</h2>
+    <p>${tr('In Instagram or TikTok, tap Share and choose Fundstelle. You get a first result after 30 seconds at the latest.')}</p>
+    <h3>Android</h3>
+    ${hinweisMoeglich() ? `<div class="seg">${wahl('app', !an, tr('Open the app'))}${wahl('hinweis', an, tr('Only notify me'))}</div>` : ''}
+    <p class="note small">${tr('Fundstelle must be installed with Chrome. With “Only notify me” the app opens for a moment, closes again and reports the result as a notification.')}</p>
+    <h3>iPhone, iPad</h3>
+    <p class="note small">${tr('Apple does not let web apps into the share menu. A shortcut that you set up once does the same: it checks without opening the app and shows the result as a notification.')}</p>
+    ${anleitung}
+    ${angemeldet ? `<div class="row"><button class="btn" data-action="schluessel-neu">${tr('Create key for the shortcut')}</button><button class="btn" data-action="schluessel-loeschen">${tr('Delete key')}</button></div>`
+    : `<p class="note small">${tr('Please sign in first, checks need an account.')}</p>`}
+  </section>`;
 }
 
 function ago(iso) { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? tr('just now') : tr('{n} min ago', { n: m }); }
@@ -47,6 +75,7 @@ export function viewSettings() {
     <h2>${tr('Language')}</h2>
     <div class="seg">${[['en', 'English'], ['de', 'Deutsch']].map(([v, l]) => `<button data-action="lang" data-v="${v}" aria-pressed="${v === getLang()}">${l}</button>`).join('')}</div>
   </section>
+  ${teilenPanel(!!st.user)}
   <section class="panel"><h2>${tr('Sync')}</h2>${account}</section>
   <section class="panel"><h2>${tr('Your data')}</h2>
     <div class="row"><button class="btn" data-action="export">${tr('Export backup')}</button><label class="btn">${tr('Import backup')}<input type="file" id="import-file" accept="application/json" hidden></label></div>

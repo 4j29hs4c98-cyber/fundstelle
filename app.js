@@ -12,6 +12,7 @@ import { tippen } from './recherche.js';
 import { rechercheZeichnen } from './views/vergleich-eigene.js';
 import { vorhandenHtml } from './views/eigene.js';
 import { vorschlaegeHtml } from './views/start.js';
+import { geteiltesErwartet, geteiltesPruefen, letztesZeigen } from './teilen.js';
 
 // Eigene Frage: beim Tippen recherchiert der Agent. Nur die Ergebnisbereiche werden neu gezeichnet, das Eingabefeld bleibt
 // unberuehrt. Im Fragenfeld der Startseite erscheinen beim Tippen passende Fragen aus der App (ohne Recherche, ohne Kosten).
@@ -128,14 +129,22 @@ const syncHooks = { // how sync talks to the app
 
 (async function start() {
   applyTheme(); applyLang();
+  const geteilt = geteiltesErwartet(); // vor dem ersten Zeichnen: setzt die Adresse auf #pruefen
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.addEventListener('message', e => {
+      if (e.data?.art === 'geteilt-neu') letztesZeigen();
+      if (e.data?.art === 'geteilt-zeigen') { location.hash = '#pruefen'; letztesZeigen(true); }
+    });
+  }
   await db.open();
   (await db.loadAll()).forEach(r => S.recs.set(r.id, r));
   route();
+  if (geteilt) geteiltesPruefen(geteilt); else if (S.view === 'pruefen') letztesZeigen(); // wartet selbst auf die Anmeldung
   await sync.init(syncHooks);
   // Redaktionelle Inhalte frisch laden; bis dahin (und offline) gilt der zuletzt geladene oder eingebaute Stand.
   if (await loadContent(sync.getClient()) && !typing()) render();
   if (await nachrichtenLaden(sync.getClient()) && !typing()) render();
   // Zurueck in der App: Schlagzeilen auffrischen (hoechstens alle 10 Minuten, siehe nachrichten.js).
   document.addEventListener('visibilitychange', async () => { if (!document.hidden && await nachrichtenLaden(sync.getClient()) && !typing()) render(); });
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 })();
