@@ -44,6 +44,6 @@ export function viewThema(id) {
   <div class="cards">${fragenZuThema(t.id).map(f => {
     const n = positionenZuFrage(f.id).filter(p => p.haltung !== 'keine_angabe').length;
     return `<a class="card link" href="#frage/${esc(f.id)}"><div class="card-row"><h3>${esc(f.frage)}</h3>${pfeil}</div>
-      <span class="meta">${plural(n, tr('1 programme takes a position'), tr('{n} programmes take a position', { n }))}</span></a>`;
+      <span class="meta">${plural(n, tr('1 party takes a position'), tr('{n} parties take a position', { n }))}</span></a>`;
   }).join('') || `<p class="note">${tr('No questions on this topic yet.')}</p>`}</div>`;
 }

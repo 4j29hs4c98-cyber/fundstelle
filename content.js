@@ -96,7 +96,8 @@ export function naechsteWahl(heute = new Date()) {
 export const tageBis = (datum, heute = new Date()) => Math.round((new Date(datum + 'T12:00:00') - new Date(ortsdatum(heute) + 'T12:00:00')) / 864e5);
 
 // Nachpruefen: reine Wortsuche. Eine genannte Partei grenzt auf ihr Programm ein; danach muss jedes uebrige
-// Wort ab drei Buchstaben vorkommen (Frage, Zusammenfassung, Auszug). Fuellwoerter wie "will" zaehlen nicht.
+// Wort ab drei Buchstaben vorkommen (Frage, Zusammenfassung, Auszug, angekuendigte Aenderung). Durchsucht werden nur
+// die erfassten Stellen, nicht die ganzen Programme. Fuellwoerter wie "will" zaehlen nicht.
 // Findet nur, was woertlich dasteht; ob eine bessere Suche noetig ist, zeigt erst der Test mit echten Programmen.
 const norm = s => String(s ?? '').toLocaleLowerCase('de').normalize('NFKD').replace(/[̀-ͯ]/g, '');
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
@@ -113,10 +114,12 @@ export function suche(text) {
   const woerter = rest.split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 3 && !FUELLWOERTER.has(w));
   if (!woerter.length && !gemeint.length) return null;
   const passt = s => { const h = norm(s); return woerter.every(w => h.includes(w)); };
+  const stelle = p => [frage(p.frage)?.frage, p.text, p.auszug].join(' ');
   return {
     parteien: gemeint,
+    // nurAenderung: das Gesuchte steht erst in der angekuendigten Aenderung, die Trefferkarte zeigt sie dann mit an.
     positionen: C.positionen.filter(p => p.seite && (!gemeint.length || gemeint.some(g => g.id === p.partei))
-      && passt([frage(p.frage)?.frage, p.text, p.auszug].join(' '))).sort(nachName),
+      && passt(`${stelle(p)} ${p.aenderung ?? ''}`)).map(p => ({ ...p, nurAenderung: !passt(stelle(p)) })).sort(nachName),
     abstimmungen: woerter.length ? C.abstimmungen.filter(a => passt([a.titel, a.parlament].join(' '))) : [],
   };
 }

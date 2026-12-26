@@ -117,7 +117,7 @@ export function gespeicherteThemen() {
   <div class="cards">${meine.map(r => `<a class="card link" href="#recherche/${esc(r.id)}"><div class="card-row"><h3>${esc(r.data.frage)}</h3>${pfeil}</div>
     <span class="meta">${r.data.typ === 'person'
       ? plural((r.data.belege ?? []).length, tr('1 source'), tr('{n} sources', { n: (r.data.belege ?? []).length }))
-      : plural((r.data.ergebnisse ?? []).length, tr('1 programme takes a position'), tr('{n} programmes take a position', { n: (r.data.ergebnisse ?? []).length }))
+      : plural((r.data.ergebnisse ?? []).length, tr('1 party takes a position'), tr('{n} parties take a position', { n: (r.data.ergebnisse ?? []).length }))
         + ((r.data.taten ?? []).length ? `, ${plural(r.data.taten.length, tr('1 action'), tr('{n} actions', { n: r.data.taten.length }))}` : '')}</span></a>`).join('')}</div>`;
 }
 

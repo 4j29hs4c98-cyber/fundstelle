@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fundstelle</title>
+<meta name="description" content="Was wollen die Parteien? Fundstelle zeigt die Stelle im Wahlprogramm, wörtlich und mit PDF-Seite.">
 <meta name="theme-color" content="#EBEEED" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#151819" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,11 +12,12 @@
 <link rel="apple-touch-icon" href="icons/fundstelle-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&family=Source+Serif+4:opsz,wght@8..60,400&display=swap">
+<!-- media="print" haelt den Start nicht auf, wenn der Server der Schriften nicht antwortet -->
+<link id="schriften" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&family=Source+Serif+4:opsz,wght@8..60,400&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="landing.css">
-<!-- Supabase client, pinned version (never use @latest) -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<!-- Supabase client, pinned version (never use @latest). sync.js laedt ihn, damit er den Start nicht aufhaelt. -->
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js">
 </head>
 <body>
 <header class="topbar">

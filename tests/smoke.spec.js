@@ -74,7 +74,44 @@ test('Nachpruefen findet die Fundstelle oder sagt klar, dass es keine gibt', asy
   await expect(page.locator('.card.paper')).toContainText('PDF page 69');
   await page.fill('#suche-q', 'SSW Mietpreisbremse');
   await page.press('#suche-q', 'Enter');
-  await expect(page.locator('.notice').first()).toContainText('No passage found');
+  await expect(page.locator('.notice').first()).toContainText('No passage recorded in Fundstelle yet');
+  // Das Beispiel auf der Seite muss selbst Treffer haben. Das Klimageld steht nur in der angekuendigten Aenderung.
+  await page.fill('#suche-q', 'CO2-Preis Klimageld');
+  await page.press('#suche-q', 'Enter');
+  await expect(page.locator('.card.paper')).not.toHaveCount(0);
+  await expect(page.locator('.card.paper').first()).toContainText('Klimageld');
+});
+
+test('Start ohne fremde Server: die Seite erscheint, auch wenn Bibliothek und Schriften nie antworten', async ({ page }) => {
+  await page.route('**/cdn.jsdelivr.net/**', () => {});
+  await page.route('**/fonts.googleapis.com/**', () => {});
+  await page.goto('/#themen', { waitUntil: 'commit' });
+  await expect(page.locator('main h1')).toBeVisible({ timeout: 5000 });
+  await page.goto('/#start/rundgang', { waitUntil: 'commit' });
+  await expect(page.locator('.film.film-an')).toBeVisible({ timeout: 5000 });
+});
+
+test('Seitlich wischen wechselt den Bereich, senkrecht scrollen nicht', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'nur mit Beruehrung');
+  await page.goto('/#themen');
+  await expect(page.locator('main h1')).toBeVisible();
+  const cdp = await page.context().newCDPSession(page);
+  const ziehen = async (x0, y0, x1, y1) => {
+    const punkt = (x, y) => ({ touchPoints: [{ x, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', ...punkt(x0, y0) });
+    for (let i = 1; i <= 10; i += 1) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', ...punkt(x0 + (x1 - x0) * i / 10, y0 + (y1 - y0) * i / 10) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  await ziehen(200, 600, 205, 300);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(50);
+  expect(new URL(page.url()).hash).toBe('#themen');
+  await ziehen(300, 400, 80, 405);
+  await expect(page).toHaveURL(/#parteien$/);
+  await page.goto('/#pruefen');
+  const feld = await page.locator('#suche-q').boundingBox();
+  await ziehen(feld.x + 20, feld.y + 20, feld.x + 200, feld.y + 22);
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL(/#pruefen$/);
 });
 
 test('Pruefen zeigt bei Abstimmungstreffern, wie die gesuchte Partei abgestimmt hat', async ({ page }) => {
@@ -472,7 +509,7 @@ test('Themen des Tages: Karten auf der Startseite, Themenseite mit Kurzfassung, 
   await expect(page.locator('main')).toContainText(/nicht mehr aktuell|no longer current/);
 });
 
-test('Startseite zeigt nur die drei wichtigsten Themen mit Kurzfassung und zwei Quellen; Nachrichtenabfrage ordnet alle nach Bereich', async ({ page }) => {
+test('Startseite zeigt nur die drei wichtigsten Themen mit Kurzfassung und zwei Quellen; Alle Nachrichten ordnet alle nach Bereich', async ({ page }) => {
   await page.goto('/#start');
   await page.evaluate(async () => {
     const { N } = await import('/nachrichten.js');
@@ -502,6 +539,7 @@ test('Vergleich ohne Thema: Gesamtbild der Parteien nebeneinander, mit Thema ent
   const gesamt = page.locator('h2.eyebrow', { hasText: /Gesamtbild|Overall picture/ });
   await expect(gesamt).toBeVisible();
   await expect(page.locator('main .skala')).toHaveCount(2);
+  for (const skala of await page.locator('main .vz .skala, main .vz .enden').all()) expect((await skala.boundingBox()).width).toBeGreaterThan(100);
   await page.locator('.qbar .qchip').nth(1).click();
   await expect(gesamt).toHaveCount(0);
 });
@@ -645,4 +683,19 @@ test('Startseite im niedrigen Fenster: jedes Zitat passt aufs Blatt, alle in der
     }
     expect(groessen.size).toBe(1);
   }
+});
+
+test('Rundgang: zwischen Uebersicht und Zitat steht nie nur ein leeres Blatt', async ({ page }) => {
+  await page.goto('/#start/rundgang');
+  await expect(page.locator('.film.film-an')).toBeVisible();
+  const leer = await page.evaluate(() => {
+    const buehne = document.querySelector('.buehne'), wert = (s, e) => Number(getComputedStyle(buehne.querySelector(s))[e]);
+    const schritte = [];
+    for (let u = 3.4; u <= 4.2; u += 0.02) {
+      buehne.style.setProperty('--u', u);
+      if (wert('.gewaehlt .bandblatt > b', 'opacity') < 0.05 && wert('.nah', 'opacity') < 0.05) schritte.push(u.toFixed(2));
+    }
+    return schritte;
+  });
+  expect(leer.length).toBeLessThanOrEqual(2);
 });

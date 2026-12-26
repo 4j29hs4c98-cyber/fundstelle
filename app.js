@@ -86,7 +86,10 @@ window.addEventListener('click', positionMerken, { capture: true });
 (function swipeNav() {
   let x0 = 0, y0 = 0, id = null, locked = null;
   const main = document.getElementById('main');
-  main.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; locked = null; });
+  // Vergroessert heisst: seitlich ziehen verschiebt den Ausschnitt und wechselt nicht den Bereich.
+  const gezoomt = () => (window.visualViewport?.scale ?? 1) > 1.01;
+  window.visualViewport?.addEventListener('resize', () => { main.style.touchAction = gezoomt() ? 'auto' : ''; });
+  main.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || !e.isPrimary || gezoomt() || e.target.closest('input, textarea, select')) { id = null; return; } id = e.pointerId; x0 = e.clientX; y0 = e.clientY; locked = null; });
   main.addEventListener('pointermove', e => {
     if (e.pointerId !== id || locked !== null) return;
     const dx = e.clientX - x0, dy = e.clientY - y0;
@@ -95,9 +98,9 @@ window.addEventListener('click', positionMerken, { capture: true });
   });
   main.addEventListener('pointerup', e => {
     if (e.pointerId !== id) return;
-    const dx = e.clientX - x0;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
     id = null;
-    if (locked !== 'x' || Math.abs(dx) < 60) return;
+    if (locked !== 'x' || Math.abs(dx) < 60 || Math.abs(dx) <= Math.abs(dy)) return;
     const i = TABS.indexOf(bereich());
     if (i < 0) return;
     const next = TABS[i + (dx < 0 ? 1 : -1)];

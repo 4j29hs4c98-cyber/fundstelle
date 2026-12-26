@@ -32,7 +32,8 @@ export function syncLine() {
 export function viewSettings() {
   let theme = 'system'; try { theme = localStorage.getItem('theme') || 'system'; } catch {}
   const st = sync.status;
-  const account = st.state === 'unavailable' || st.state === 'off' ? `<p class="note">${tr('Local only: add your Supabase keys in config.js to sync between devices.')}</p>`
+  const account = st.state === 'connecting' ? `<p class="note">${tr('Connecting …')}</p>`
+    : st.state === 'unavailable' || st.state === 'off' ? `<p class="note">${tr('Local only: add your Supabase keys in config.js to sync between devices.')}</p>`
     : !st.user ? `<form class="stack" data-form="sign-in">
         <label>${tr('Email')}<input name="email" type="email" autocomplete="email" required></label>
         <label>${tr('Password')}<input name="password" type="password" autocomplete="current-password" minlength="8" required></label>

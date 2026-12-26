@@ -83,6 +83,7 @@ export function tippen(text, zeichnen, sofort = false) {
 }
 
 async function sitzung() {
+  await sync.bereit;
   const client = sync.getClient();
   if (!client || !SUPABASE_URL) return { aus: true };
   const { data } = await client.auth.getSession();

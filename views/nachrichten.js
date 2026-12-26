@@ -29,7 +29,7 @@ const themenKarte = (t, rang, von) => `<a class="card link${rang === 1 ? ' aufm'
   ${t.zusammenfassung ? `<p><span class="tag">${tr('KI summary')}</span> ${esc(ersterSatz(t.zusammenfassung))}</p>` : ''}
   <span class="meta">${esc(themenZahl(t))} · ${esc(zeit(t.aktualisiert))}</span></a>`;
 
-// Startseite: die drei wichtigsten Themen (Rang der KI) und der Weg zur Nachrichtenabfrage mit allen Themen nach Bereich.
+// Startseite: die drei wichtigsten Themen (Rang der KI) und der Weg zu allen Nachrichten mit allen Themen nach Bereich.
 export function aktuellHtml() {
   if (!N.themen.length) return '';
   const drei = startThemen();
@@ -40,7 +40,7 @@ export function aktuellHtml() {
   <p class="note small">${tr('All important news of the last 36 hours, sorted by area.')}</p>`;
 }
 
-// Seite "Nachrichtenabfrage": alle Themen nach Bereich, jeweils mit den verlinkten Meldungen. param: Nummer eines Bereichs oder leer.
+// Seite "Alle Nachrichten": alle Themen nach Bereich, jeweils mit den verlinkten Meldungen. param: Nummer eines Bereichs oder leer.
 const MELDUNGEN_JE_THEMA = 4;
 export function viewNachrichten(param) {
   const nr = /^\d+$/.test(String(param ?? '')) && Number(param) < BEREICHE.length ? Number(param) : null;

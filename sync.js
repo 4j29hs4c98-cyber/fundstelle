@@ -6,18 +6,39 @@ import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 let client = null, hooks = null, timer = null, running = false, again = false, channel = null;
 export const status = { user: null, state: 'off', last: null, error: null };
 export const getClient = () => client;
+// Erfuellt, sobald feststeht, ob es eine Verbindung gibt. Bis dahin liefert getClient() null.
+let feststeht;
+export const bereit = new Promise(r => { feststeht = r; });
+
+// Die Bibliothek kommt von einem fremden Server. Sie wird erst nach dem ersten Zeichnen eingebunden, damit die App auch
+// startet, wenn er nicht antwortet. Die Adresse mit fester Version steht in index.html.
+const LADEN_HOECHSTENS = 15000; // danach laeuft die App ohne Verbindung weiter, bis sie neu geladen wird
+const bibliothekLaden = () => new Promise(fertig => {
+  if (window.supabase?.createClient) { fertig(); return; }
+  const s = document.createElement('script');
+  s.src = document.querySelector('link[rel="preload"][as="script"]').href;
+  s.onload = s.onerror = () => fertig();
+  document.head.append(s);
+  setTimeout(fertig, LADEN_HOECHSTENS);
+});
 
 export async function init(h) {
   hooks = h;
-  if (!SUPABASE_URL || !SUPABASE_KEY) { status.state = 'off'; hooks.onStatus(); return; } // local-only mode
-  if (!window.supabase?.createClient) { status.state = 'unavailable'; hooks.onStatus(); return; }
+  if (!SUPABASE_URL || !SUPABASE_KEY) { status.state = 'off'; feststeht(); hooks.onStatus(); return; } // local-only mode
   // A password-reset link brings tokens (or an error) in the address; read it before Supabase clears it.
-  const hash = new URLSearchParams(location.hash.slice(1));
+  const ankunft = location.hash, hash = new URLSearchParams(ankunft.slice(1));
   const isRecovery = hash.get('type') === 'recovery';
   const linkError = hash.get('error_description');
+  status.state = 'connecting';
+  hooks.onStatus();
+  await bibliothekLaden();
+  if (!window.supabase?.createClient) { status.state = 'unavailable'; feststeht(); hooks.onStatus(); return; }
+  // Wer waehrend des Ladens schon weitergetippt hat, darf den Anmeldelink nicht verlieren.
+  if (hash.has('access_token') && location.hash !== ankunft) history.replaceState(history.state, '', ankunft);
   client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   });
+  feststeht();
   try { status.last = localStorage.getItem('lastSync'); } catch {}
   const { data: { session } } = await client.auth.getSession();
   status.user = session?.user || null;

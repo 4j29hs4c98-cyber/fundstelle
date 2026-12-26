@@ -4,7 +4,7 @@ import { S } from './core.js';
 import { L, baende, nahBlatt, nahWort, belegHtml } from './views/landing.js';
 
 const SCHRITTE = 5;                 // Laenge des Films in Schritten, passend zu den Zeitpunkten in landing.css
-const NAH = 4.75, WAHL_AB = 3.9;    // Schritt, in dem die Zeile fertig markiert ist, und ab dem die Auswahl bedienbar ist
+const NAH = 4.75, WAHL_AB = 3.7;    // Schritt, in dem die Zeile fertig markiert ist, und ab dem die Auswahl bedienbar ist
 const ZITAT_MIN = 15;               // kleinste Schrift in px fuer das Zitat auf dem Blatt
 const MERKER = 'start-gesehen';
 const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,6 +16,15 @@ try { L.wieder = localStorage.getItem(MERKER) === '1'; } catch {}
 
 let breite = window.innerWidth; // Breite, fuer die L.film zuletzt entschieden wurde
 let ab = null; // AbortController der aktuellen Bindung
+
+// Die Schriften laden neben dem Start her (index.html). Gemessen wird, wenn sie da sind, spaetestens nach SCHRIFT_WARTEN.
+const SCHRIFT_WARTEN = 3000;
+const blattSchriften = document.getElementById('schriften');
+const schriftenDa = new Promise(fertig => {
+  if (!blattSchriften || blattSchriften.sheet) { fertig(); return; }
+  ['load', 'error'].forEach(t => blattSchriften.addEventListener(t, fertig, { once: true }));
+  setTimeout(fertig, SCHRIFT_WARTEN);
+}).then(() => new Promise(r => { requestAnimationFrame(r); setTimeout(r, 100); })).then(() => document.fonts.ready);
 
 const merken = () => { try { localStorage.setItem(MERKER, '1'); } catch {} };
 
@@ -141,7 +150,7 @@ export function anbinden(main) {
   const satz = main.querySelector('.einstieg .stelle-marke');
   if (satz && !L.begruesst && !ruhig.matches) {
     satz.classList.add('wartet');
-    document.fonts.ready.then(async () => {
+    schriftenDa.then(async () => {
       if (signal.aborted) return;
       L.begruesst = true;
       const teile = balken(satz);
@@ -166,6 +175,8 @@ export function anbinden(main) {
   };
   window.addEventListener('resize', () => (window.innerWidth === breite ? neuMessen() : neuEntscheiden()), { signal });
   ruhig.addEventListener('change', neuEntscheiden, { signal });
-  document.fonts?.ready.then(() => { if (!signal.aborted) neuMessen(true); });
+  schriftenDa.then(() => { if (!signal.aborted) neuMessen(true); });
+  // Kommt eine Schrift noch spaeter, wird nur nachgemessen: die Seite aendert dann nicht mehr ihre Laenge.
+  document.fonts.addEventListener('loadingdone', () => neuMessen(), { signal });
   if (window.innerWidth === breite) neuMessen(); else neuEntscheiden();
 }

@@ -63,6 +63,8 @@ h1, h2, h3, h4 { font-family: var(--font); font-weight: 700; font-stretch: 75%; 
 .note.small { font-size: var(--t-s); margin: 10px 0 0; }
 .meta { font-family: var(--font); font-size: 13px; font-weight: 400; font-stretch: 100%; letter-spacing: 0; color: var(--faint); }
 .meta a, .herkunft a, .src-inline a, .vote a, .karte a, .glossar a, .halbkreis figcaption a { color: var(--ink); }
+/* Senkrecht scrollt der Browser, waagerechtes Wischen bekommt app.js. Ohne diese Angabe bricht er die Geste ab. */
+#main { touch-action: pan-y pinch-zoom; }
 .hint { color: var(--faint); font-size: 13px; margin: var(--s-5) 0 0; }
 .eyebrow { margin: 0; font-family: var(--font); font-size: 13px; font-weight: 600; line-height: 1.4; letter-spacing: 0; color: var(--faint); }
 /* Zwischenueberschrift: kraeftige Linie ueber die ganze Breite, darunter der Titel. */
@@ -263,7 +265,7 @@ details.mehr { margin: var(--s-1) 0 var(--s-3); }
 .fakt dt { font-weight: 600; margin-bottom: 6px; } .fakt dd { margin: 0; } .fakt dd p { margin: 0 0 8px; max-width: 64ch; }
 .quellen { display: grid; gap: 4px; font-size: 13px; margin: 6px 0 4px; color: var(--muted); } .quellen a { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
 /* Tippflaeche von Textlinks: das Polster vergroessert nur die Flaeche, nicht den Zeilenabstand. */
-.meta a:not(.btn, .go) { padding-block: 14px; }
+.meta a:not(.btn, .go), .glossar dd a, .karte p a { padding-block: 14px; } .card h3 > a { padding-block: 11px; }
 /* Lineal: Haarlinie mit Strichen bei 0, 5 und 10, der Wert als Punkt in Tinte. */
 .skala { position: relative; height: 30px; margin: 4px 8px 0; }
 .skala .spur { position: absolute; left: 0; right: 0; top: 9px; height: 12px;
@@ -303,6 +305,7 @@ details.mehr { margin: var(--s-1) 0 var(--s-3); }
 .vz { min-width: 0; display: grid; gap: var(--s-2); align-content: start; justify-items: start; padding: var(--s-3) var(--s-3) var(--s-4); margin-left: -1px; border-left: 1px solid var(--line-strong); }
 .vz p { margin: 0; font-size: 15px; overflow-wrap: anywhere; } .vz .src { font-size: 13px; } .vz .haltung-zeile { gap: 0 8px; } .vz .auszug { margin: 0; font-size: 17px; padding: var(--s-3); }
 .vz .fund-seite { margin-bottom: 4px; } .vz .src > .fund-seite { display: flex; }
+.vz .skala, .vz .enden { justify-self: stretch; }
 .vz-partei { display: flex; align-items: center; gap: 8px; }
 .vz-taten { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: var(--t-s); overflow-wrap: anywhere; }
 .halbkreis { margin: 0 0 6px; }
@@ -338,9 +341,9 @@ details.mehr { margin: var(--s-1) 0 var(--s-3); }
 .pos.beleg { padding-left: 0; } .pos.beleg.web { border-top-style: dashed; border-top-color: var(--line-strong); }
 .fraktionen { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; } .fraktionen li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .mini { list-style: none; margin: var(--s-3) 0 0; padding: 0; } .mini li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); min-height: 48px; font-size: 15px; } .mini li .seite-link { margin-left: auto; }
-.news { list-style: none; margin: var(--s-2) 0 var(--s-3); padding: 0; } .news li { display: grid; gap: 2px; min-height: 44px; padding: 10px 0; border-top: 1px solid var(--line); }
+.news { list-style: none; margin: var(--s-2) 0 var(--s-3); padding: 0; } .news li { display: grid; padding: 0 0 10px; border-top: 1px solid var(--line); }
 .section-label + .news > li:first-child, .card .news > li:first-child { border-top: 0; }
-.news a { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; text-decoration-color: var(--line-strong); }
+.news a { padding: 11px 0; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; text-decoration-color: var(--line-strong); }
 .link-form { display: grid; gap: 6px; margin: var(--s-3) 0; font-size: var(--t-s); } .link-form input, .link-form textarea { font-size: var(--t-m); } .link-form label:not(:first-child) { margin-top: 6px; } .link-form .btn { justify-self: start; margin-top: 8px; }
 .laeuft { display: flex; align-items: center; gap: 8px; }
 .spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: dreh .8s linear infinite; }
@@ -403,7 +406,8 @@ details[open] > :not(summary) { animation: einblenden .3s ease both; }
   /* Der Titel bleibt neben dem Inhalt stehen. Er spannt ueber genug Zeilen, damit er nichts nach unten schiebt. */
   main > .page-head { grid-column: 1 !important; grid-row: 1 / span 80; align-self: start; position: sticky; top: calc(var(--kopf) + 24px); margin: 0; }
   main:has(> :is(.pfad, .back)) > .page-head { grid-row: 2 / span 80; }
-  .page-head h1 { font-size: 44px; hyphens: auto; overflow-wrap: break-word; }
+  /* Nur Woerter trennen, die in die Titelspalte wirklich nicht passen. */
+  .page-head h1 { font-size: 44px; hyphens: auto; hyphenate-limit-chars: 18 6 6; overflow-wrap: break-word; }
   main > .page-head + * { margin-top: 0; }
   .toast { bottom: 24px; }
   .pfad [aria-current] span { max-width: 48ch; }

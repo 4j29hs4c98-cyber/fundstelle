@@ -1,4 +1,4 @@
-// views/pruefen.js — "Stimmt das, was ich hoere?": Suche ueber alle Programme und Abstimmungen.
+// views/pruefen.js — "Stimmt das, was ich hoere?": Suche ueber die erfassten Stellen und Abstimmungen.
 // Ergebnis sind Fundstellen mit Seite, oder der klare Hinweis, dass es keine gibt. Die App urteilt nicht.
 import { tr } from '../i18n.js';
 import { esc, S } from '../core.js';
@@ -24,6 +24,7 @@ function ergebnis(r) {
       <span class="pos-head"><span class="who">${marke(partei(p.partei))}</span></span>
       <span class="meta">${esc(frage(p.frage)?.kurz ?? '')}</span>
       ${p.auszug ? auszugBlock(p.auszug, p.quelle) : `<p>${esc(p.text)}</p>`}
+      ${p.nurAenderung ? `<p>${tr('Announced change:')} ${esc(p.aenderung)}</p>` : ''}
       <span class="meta">${esc(p.quelle)} ${pfeil}</span></a>`).join('');
   const abst = r.abstimmungen.map(a => {
     const f = frage(a.fragen[0]);
@@ -33,8 +34,8 @@ function ergebnis(r) {
   }).join('');
   return `${wer ? `<p class="meta">${tr('Searching only in: {p}', { p: wer })}</p>` : ''}
     <h2 class="eyebrow section-label">${tr('Found in the programmes')}</h2>
-    ${treffer ? `<div class="cards">${treffer}</div>` : `<section class="notice"><b>${tr('No passage found in the programmes.')}</b>
-      <p>${tr('That does not prove the opposite. The search only finds words that are actually written there.')}</p></section>`}
+    ${treffer ? `<div class="cards">${treffer}</div>` : `<section class="notice"><b>${tr('No passage recorded in Fundstelle yet.')}</b>
+      <p>${tr('The programmes may still say something about it. This search only covers the passages Fundstelle has recorded.')}</p></section>`}
     ${abst ? `<h2 class="eyebrow section-label">${tr('Found in votes')}</h2><div class="cards">${abst}</div>` : ''}`;
 }
 
@@ -104,7 +105,7 @@ function linkBlock() {
 }
 
 export function viewPruefen() {
-  return `${kopf(tr('Check'), tr('Is what I heard true?'), tr('Search all programmes and votes. You get the passage with its page, or a clear note that there is none.'))}
+  return `${kopf(tr('Check'), tr('Is what I heard true?'), tr('Search the passages and votes Fundstelle has recorded. You get the passage with its page, or a clear note that none is recorded.'))}
   <form class="search" data-form="suche" role="search">
     <label class="sr-only" for="suche-q">${tr('Search')}</label>
     <input id="suche-q" name="q" type="search" value="${esc(S.suche)}" placeholder="${tr('Party X wants …')}" autocomplete="off" maxlength="200">

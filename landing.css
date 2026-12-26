@@ -81,7 +81,7 @@
 .film-an .buehne { --u: 0; --wb: 100cqw; --s: .184; --bh: min(38px, 6.4cqh); --sh: 50px; --e: 1; --wahl: 98px; --hp: min(calc(var(--wb) * 1.36), calc(100cqh - var(--wahl))); --oben: calc(50cqh - var(--hp) * var(--s) - var(--sh));
   position: sticky; top: var(--kopf); height: calc(100svh - var(--kopf) - var(--leiste)); display: grid; grid-template: minmax(0, 1fr) 172px / minmax(0, 1fr); padding-top: var(--s-4); padding-bottom: 0; overflow: clip; }
 .film-an .stapel, .film-an .werk, .film-an .nah { grid-area: 1 / 1; margin: 0; max-width: none; min-width: 0; min-height: 0; position: relative; container-type: size; }
-.film-an .wort { grid-area: 2 / 1; margin: 0; padding-top: var(--s-4); opacity: min(clamp(0, (var(--u) - var(--ab)) / .15, 1), clamp(0, (var(--bis) - var(--u)) / .15, 1)); transform: translateY(calc((1 - clamp(0, (var(--u) - var(--ab)) / .2, 1)) * 14px)); pointer-events: none; }
+.film-an .wort { grid-area: 2 / 1; margin: 0; padding-top: var(--s-4); opacity: min(clamp(0, (var(--u) - var(--ab)) / .08, 1), clamp(0, (var(--bis) - var(--u)) / .08, 1)); transform: translateY(calc((1 - clamp(0, (var(--u) - var(--ab)) / .2, 1)) * 14px)); pointer-events: none; }
 .film-an .wort h2 { font-size: var(--t-xl); line-height: 1.15; max-width: 24ch; }
 .film-an .wort p { margin-top: var(--s-2); font-size: var(--t-s); line-height: 1.45; }
 .wort[data-wort="2"] { --ab: -1; --bis: .95; }
@@ -102,22 +102,24 @@
   transform: translate3d(calc((var(--x0) + (var(--x1) - var(--x0)) * var(--auf)) * (1 - var(--nah))), calc(var(--y0) + (var(--y1) - var(--y0)) * var(--auf) + (var(--hp) - var(--y1)) * var(--nah)), 0)
     rotateX(calc(-1deg * (var(--kipp) + (90 - var(--kipp)) * var(--auf)))) scale3d(var(--g), var(--g), var(--g)); }
 .film-an .band.zu { --zugweite: -5cqw; }
-.film-an .band.gewaehlt { --nroh: clamp(0, (var(--u) - 3.4) / .45, 1); z-index: calc(20 - var(--i) + 30 * clamp(0, (var(--u) - 3.4) * 100, 1)); }
+.film-an .band.gewaehlt { --nroh: clamp(0, (var(--u) - 3.4) / .25, 1); z-index: calc(20 - var(--i) + 30 * clamp(0, (var(--u) - 3.4) * 100, 1)); }
 .film-an .ruecken { height: 100%; border: 1px solid var(--line-strong); backface-visibility: hidden; }
 .film-an .bandblatt { display: flex; flex-direction: column; gap: 5%; position: absolute; left: 0; bottom: 100%; width: 100%; height: var(--hp); padding: 9% 10%; overflow: hidden; background: var(--paper); outline: 1px solid var(--line-strong); transform-origin: 50% 100%; transform: rotateX(90deg); opacity: calc(1 - clamp(0, (var(--u) - 3.4) / .3, 1)); }
 .film-an .bandblatt i { height: 9px; }
 .film-an .bandblatt b { flex: none; width: 34%; height: 14px; background: var(--line-strong); }
 .film-an .zu .bandblatt { background: var(--sunken); } .film-an .zu .bandblatt > * { visibility: hidden; }
-.film-an .gewaehlt .bandblatt { opacity: calc(1 - clamp(0, (var(--u) - 3.86) / .06, 1)); }
+/* Die gewaehlte Seite waechst in einem kurzen Zug auf volle Groesse, dann liegt sofort das Blatt mit dem Zitat darauf. */
+.film-an .gewaehlt .bandblatt { opacity: calc(1 - clamp(0, (var(--u) - 3.7) / .06, 1)); }
+.film-an .gewaehlt .bandblatt > * { opacity: calc(1 - clamp(0, (var(--u) - 3.5) / .1, 1)); }
 
 .film-an .werk { display: block; z-index: 1; opacity: min(clamp(0, (var(--u) - 2.8) / .2, 1), clamp(0, (3.55 - var(--u)) / .2, 1)); pointer-events: none; }
 .film-an .buehne[data-uebersicht] .werk { pointer-events: auto; }
 .film-an .werk li { position: absolute; top: calc(var(--oben) + var(--ze) * (var(--hp) * var(--s) + var(--sh))); left: calc(var(--sp) * 20cqw); width: 20cqw; height: calc(var(--hp) * var(--s) + var(--sh)); min-height: 0; padding: calc(var(--hp) * var(--s) + 6px) 2px 0; justify-content: flex-start; gap: 3px; border: 0; background: none; text-align: center; line-height: 1.05; cursor: pointer; }
 .film-an .werk-n { font-size: 24px; }
 /* Die Seitenzahl ist das Groesste auf dem Blatt und waechst, waehrend die Seite naeher kommt. */
-.film-an .lb-rand b { transform: scale(calc(.35 + .65 * clamp(0, (var(--u) - 3.8) / .4, 1))); }
+.film-an .lb-rand b { transform: scale(calc(.35 + .65 * clamp(0, (var(--u) - 3.6) / .4, 1))); }
 
-.film-an .nah { z-index: 2; opacity: clamp(0, (var(--u) - 3.8) / .08, 1); pointer-events: none; }
+.film-an .nah { z-index: 2; opacity: clamp(0, (var(--u) - 3.6) / .08, 1); pointer-events: none; }
 .film-an .buehne[data-nah] .nah { pointer-events: auto; }
 .film-an .nah-blatt { width: var(--wb); height: var(--hp); margin: 0 auto; border-color: var(--line-strong); }
 .film-an .lb-satz { min-height: 0; }
@@ -143,7 +145,7 @@
   .landing:has(.film-an) .einstieg .spalte > * { max-width: 44%; pointer-events: auto; }
   .landing:has(.film-an) .einstieg h1 { font-size: clamp(50px, 5.8vw, 92px); }
   .film.film-an { margin-top: calc(-1 * (100svh - var(--kopf))); height: calc(600svh - 2 * var(--kopf)); }
-  .film-an .wort[data-wort="2"] { opacity: min(clamp(0, (var(--e) - .8) / .2, 1), clamp(0, (var(--bis) - var(--u)) / .15, 1)); }
+  .film-an .wort[data-wort="2"] { opacity: min(clamp(0, (var(--e) - .8) / .2, 1), clamp(0, (var(--bis) - var(--u)) / .08, 1)); }
   .film-an .wort h2 { font-size: var(--t-2xl); max-width: 14ch; }
   .film-an .wort[data-wort="2"] h2 { max-width: 18ch; }
   .film-an .wort p { font-size: var(--t-m); margin-top: var(--s-4); }

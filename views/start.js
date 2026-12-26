@@ -33,7 +33,7 @@ function hinweis(w, pr) {
 
 const suchfeld = () => `<form class="search fragefeld" data-form="startfrage" role="search">
     <label class="sr-only" for="start-q">${tr('Ask your own question')}</label>
-    <input id="start-q" name="q" type="search" value="${esc(S.frage)}" placeholder="${tr('e.g. Which party wants more for homeless people?')}" autocomplete="off" maxlength="200">
+    <input id="start-q" name="q" type="search" value="${esc(S.frage)}" placeholder="${tr('e.g. rent cap')}" autocomplete="off" maxlength="200">
     <button class="btn primary">${tr('Ask')}</button>
   </form>
   <div id="vorschlaege" aria-live="polite"></div>`;
@@ -82,7 +82,7 @@ export function viewStart(param) {
     <section class="szene selbst"><div class="spalte"><h2>${tr('Now look it up yourself.')}</h2>
       <form class="search fragefeld" data-form="startfrage" role="search">
         <label class="sr-only" for="start-q2">${tr('Ask your own question')}</label>
-        <input id="start-q2" name="q" type="search" value="${esc(S.frage)}" placeholder="${tr('e.g. Which party wants more for homeless people?')}" autocomplete="off" maxlength="200">
+        <input id="start-q2" name="q" type="search" value="${esc(S.frage)}" placeholder="${tr('e.g. rent cap')}" autocomplete="off" maxlength="200">
         <button class="btn primary">${tr('Ask')}</button>
       </form></div></section>
     <div class="alltag">${alltag(true)}</div>
