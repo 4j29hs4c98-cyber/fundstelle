@@ -3,7 +3,7 @@
 import { SUPABASE_KEY } from './config.js';
 import { tr } from './i18n.js';
 import { P, K, FUNKTION, setzen, pruefen, sitzung, geteiltesZeigen } from './pruefung.js';
-import { pruefungZeichnen, URTEIL, FEHLER, GELESEN } from './views/pruefen.js';
+import { pruefungZeichnen, URTEIL, FEHLER, GELESEN, GRUND } from './views/pruefen.js';
 
 const SPEICHER = 'fundstelle-geteilt', EINGANG = './eingang.json', STAND = './geteilt.json';
 const GILT_MS = 24 * 3600_000, EINGANG_MS = 60_000, LAEUFT_MS = 180_000, ANNAHME_MS = 3000, STAND_MS = 30_000;
@@ -44,7 +44,7 @@ async function anHintergrund(link, frist, { token, nutzer }) {
   const bereit = new Promise(ok => { kanal.port1.onmessage = () => ok(true); setTimeout(() => ok(false), ANNAHME_MS); });
   reg.active.postMessage({ art: 'geteilt-pruefen', id: crypto.randomUUID(), link, nutzer, frist, adresse: FUNKTION,
     kopf: { Authorization: `Bearer ${token}`, apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-    texte: { urteil: uebersetzt(URTEIL), fehler: uebersetzt(FEHLER), gelesen: uebersetzt(GELESEN), vorlaeufig: tr('preliminary'),
+    texte: { urteil: uebersetzt(URTEIL), fehler: uebersetzt(FEHLER), gelesen: uebersetzt(GELESEN), grund: uebersetzt(GRUND), vorlaeufig: tr('preliminary'),
       nochNicht: tr('Not settled yet'), laeuftWeiter: tr('The check is still running. You will get another notification.'), keinErgebnis: tr('Your shared post could not be checked') } }, [kanal.port2]);
   if (!await bereit) return false; // ohne "los" faengt der Service Worker nicht an
   kanal.port1.postMessage('los');

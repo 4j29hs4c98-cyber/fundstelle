@@ -33,12 +33,16 @@ function teilenPanel(angemeldet) {
   const wahl = (v, aktiv, text) => `<button data-action="teilen" data-v="${v}" aria-pressed="${aktiv}">${text}</button>`;
   const kopierbar = (name, wert) => `<li>${name}<br><code class="kopierbar">${esc(wert)}</code> <button class="btn" data-action="kopieren" data-text="${esc(wert)}">${tr('Copy')}</button></li>`;
   const anleitung = angemeldet && K.schluessel ? `<p class="notice">${tr('This key is shown only once. Treat it like a password: anyone who has it can start checks in your name.')}</p>
-      <ol class="schritte"><li>${tr('Open the Shortcuts app, create a new shortcut and turn on “Show in Share Sheet” in its details. Allow only URLs.')}</li>
+      <ol class="schritte">${kopierbar(tr('Copy your key:'), K.schluessel)}
+      <li>${tr('Load the finished shortcut, then tap the file in the Safari downloads. The Shortcuts app opens. If the file does not load, open Fundstelle in Safari for this step.')}<br><a class="btn" href="./Fundstelle.shortcut" download="Fundstelle.shortcut">${tr('Load shortcut')}</a></li>
+      <li>${tr('Tap “Set Up Shortcut” and paste the key when you are asked for it.')}</li>
+      <li>${tr('In Instagram or TikTok, tap Share and choose Fundstelle. The first time, allow the connection and notifications.')}</li></ol>
+      <details><summary>${tr('Build the shortcut yourself instead')}</summary><ol class="schritte"><li>${tr('Open the Shortcuts app, create a new shortcut and turn on “Show in Share Sheet” in its details. Allow only URLs.')}</li>
       <li>${tr('Add the action “Get Contents of URL”. Paste this address, choose the method POST and the request body JSON.')}</li>
       ${kopierbar(tr('Address'), FUNKTION)}
       <li>${tr('Add a text field named “url” and choose “Shortcut Input” as its value.')}</li>
       ${kopierbar(tr('Add a second text field named “schluessel” with this value:'), K.schluessel)}
-      <li>${tr('Add the action “Show Notification” with “Contents of URL” as its text. Name the shortcut “Fundstelle”.')}</li></ol>` : '';
+      <li>${tr('Add the action “Show Notification” with “Contents of URL” as its text. Name the shortcut “Fundstelle”.')}</li></ol></details>` : '';
   return `<section class="panel" id="teilen"><h2>${tr('Check shared posts')}</h2>
     <p>${tr('In Instagram or TikTok, tap Share and choose Fundstelle. You get a first result after 30 seconds at the latest.')}</p>
     <h3>Android</h3>

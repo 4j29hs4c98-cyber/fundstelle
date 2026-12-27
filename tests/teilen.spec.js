@@ -8,7 +8,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const LINK = 'https://vm.tiktok.com/ZNabc123/';
 const ERGEBNIS = { behauptung: 'Die Rente mit 70 wurde im Bundestag beschlossen.', urteil: 'stimmt_nicht', link_gelesen: true, gelesen: 'beschreibung',
-  begruendung: 'Einen solchen Beschluss gibt es nicht.', befunde: [] };
+  konto: 'beispiel', datum: '2026-12-20', grund: 'gegenprobe', begruendung: 'Einen solchen Beschluss gibt es nicht.', befunde: [] };
+const SCHLUESSEL = `00000000-0000-4000-8000-000000000000.${'a'.repeat(64)}`;
 
 test.use({ serviceWorkers: 'allow', permissions: ['notifications'] });
 let server, basis, anfragen, zeilen;
@@ -21,6 +22,7 @@ test.beforeEach(async ({ page }, info) => {
     if (p === '/functions/v1/behauptung-pruefen') {
       let roh = ''; for await (const t of req) roh += t;
       anfragen.push({ kopf: req.headers, body: JSON.parse(roh) });
+      if (anfragen.at(-1).body.aktion) return res.end(JSON.stringify({ schluessel: SCHLUESSEL }));
       for (const z of zeilen) { if (typeof z === 'number') await new Promise(ok => { setTimeout(ok, z); }); else res.write(`${JSON.stringify(z)}\n`); }
       return res.end();
     }
@@ -67,6 +69,7 @@ test('Teilen: die App oeffnet sich, prueft den Link sofort und genau einmal', as
   await teile(page);
   await expect(page.locator('#link-pruefung')).toContainText(/False|Stimmt nicht/, { timeout: 15000 });
   await expect(page.locator('#link-pruefung')).toContainText(/only the description|nur die Beschreibung/);
+  await expect(page.locator('#link-pruefung')).toContainText('@beispiel');
   await expect(page.locator('#link-url')).toHaveValue(LINK);
   await page.reload();                                                         // Neuladen startet keine zweite Pruefung
   await expect(page.locator('#link-pruefung')).toBeVisible();
@@ -107,6 +110,7 @@ test('Teilen als Mitteilung: prueft im Hintergrund, auch wenn die App zu ist, un
   const [m] = await mitteilungen(neu);
   expect(m.titel).toMatch(/False|Stimmt nicht/);
   expect(m.text).toContain('Rente mit 70');
+  expect(m.text).toMatch(/more cautiously|vorsichtiger/);
   expect(m.text).toMatch(/only the description|nur die Beschreibung/);
   await expect(neu.locator('#link-pruefung')).toContainText(/False|Stimmt nicht/);
   expect(anfragen).toHaveLength(1);
@@ -136,4 +140,15 @@ test('Teilen als Mitteilung: die offene Seite bekommt das Ergebnis, nach dem Abm
   await page.goto(`${basis}/#pruefen`);
   await expect(box).not.toContainText(/False|Stimmt nicht/);
   expect(await page.evaluate(() => caches.has('fundstelle-geteilt'))).toBe(false);
+});
+
+test('Teilen auf iPhone und iPad: Schluessel anlegen zeigt ihn einmal und bietet den fertigen Kurzbefehl an', async ({ page }) => {
+  await page.goto(`${basis}/#settings`);
+  await page.click('[data-action=schluessel-neu]');
+  await expect(page.locator('#teilen .kopierbar').first()).toHaveText(SCHLUESSEL);
+  const datei = await page.request.get(new URL(await page.locator('#teilen a[download]').getAttribute('href'), `${basis}/`).href);
+  expect((await datei.body()).subarray(0, 4).toString()).toBe('AEA1');         // von Apple signierter Kurzbefehl
+  await page.reload();
+  await expect(page.locator('#teilen')).toBeVisible();
+  await expect(page.locator('#teilen')).not.toContainText(SCHLUESSEL);
 });

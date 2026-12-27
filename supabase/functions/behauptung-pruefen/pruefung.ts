@@ -1,5 +1,6 @@
 // pruefung.ts — reine Regeln fuer den Faktencheck, ohne Netz: Eingabe pruefen, Links absichern, Urteil festlegen.
 // Getrennt von index.ts, damit sich alles mit `deno test --no-config` pruefen laesst.
+import { zitatOk } from './text.ts';
 
 // Feste Liste seriöser Seiten (Lennox, 17.11.2026): amtliche Stellen, ein oeffentlich-rechtlicher Sender, etablierte
 // Redaktionen, Faktenchecker. ARD/tagesschau, Deutschlandfunk, Spiegel, Zeit, FAZ, SZ und Welt fehlen nicht aus
@@ -57,6 +58,17 @@ export function eingabe(body: unknown): { url: URL | null; text: string } | { fe
 export function linkAus(text: string): string | null {
   for (const t of text.match(/https:\/\/[^\s<>"']+/g) ?? []) { const u = sichererLink(t.replace(/[.,;:!?)\]]+$/, '')); if (u) return u.href; }
   return null;
+}
+
+// Uebernehmen zwei Anbieter dieselbe Meldung (der Auszug des einen steht auch beim anderen), zaehlen sie fuer die feste Regel
+// als einer. Zusammengelegt werden immer ganze Anbieter mit allen ihren Belegen, auch ueber mehrere Stationen.
+export function anbieterZusammenfassen<B extends { stamm: string; auszug: string; volltext: string }>(befunde: B[]): B[] {
+  let gruppe = new Map(befunde.map(b => [b.stamm, b.stamm]));
+  for (const a of befunde) for (const b of befunde) {
+    const [von, zu] = [gruppe.get(b.stamm)!, gruppe.get(a.stamm)!];
+    if (von !== zu && zitatOk(b.auszug, a.volltext)) gruppe = new Map([...gruppe].map(([s, g]) => [s, g === von ? zu : g]));
+  }
+  return befunde.map(b => ({ ...b, stamm: gruppe.get(b.stamm)! }));
 }
 
 const RANG: Record<Urteil, number> = { nicht_belegbar: 0, teilweise: 1, stimmt: 2, stimmt_nicht: 2 };

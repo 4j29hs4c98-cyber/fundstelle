@@ -20,7 +20,7 @@ async function teilenAnnehmen(req) {
 
 async function teilenPruefen({ id, link, nutzer, frist, adresse, kopf, texte }) {
   const beginn = Date.now();
-  const text = e => [`„${String(e.behauptung).slice(0, 160)}“`, String(e.begruendung || '').slice(0, 240), texte.gelesen[e.gelesen]].filter(Boolean).join('\n');
+  const text = e => [`„${String(e.behauptung).slice(0, 160)}“`, texte.grund?.[e.grund], String(e.begruendung || '').slice(0, 240), texte.gelesen[e.gelesen]].filter(Boolean).join('\n');
   let stand = { id, link, nutzer, beginn, zeit: beginn, laeuft: true }, gemeldet = null;
   // Der neueste geteilte Beitrag gewinnt; ein aelterer, der spaeter fertig wird, steht trotzdem in seiner eigenen Mitteilung.
   const ablegen = async neu => {

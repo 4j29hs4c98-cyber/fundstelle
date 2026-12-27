@@ -45,7 +45,7 @@ function ergebnis(r) {
 export const URTEIL = { stimmt: 'True', stimmt_nicht: 'False', teilweise: 'Partly true', nicht_belegbar: 'Cannot be verified' };
 const SCHRITT = { lesen: 'Reading the link …', suchen: 'Searching reputable sources …', belege: 'Checking every quote on its source page …', gegenprobe: 'Cross-checking the verdict …' };
 const RICHTUNG = { stuetzt: 'Supports the claim', widerlegt: 'Contradicts the claim', ergaenzt: 'Adds context' };
-const GRUND = { keine_belege: 'No source could be verified, so there is no verdict.',
+export const GRUND = { keine_belege: 'No source could be verified, so there is no verdict.',
   zu_wenig_belege: 'The verdict was set more cautiously: a clear verdict needs verified sources from at least two different sites.',
   gegenprobe: 'The verdict was set more cautiously because the cross-check did not confirm it.' };
 // Was vom Beitrag gelesen wurde: ohne diesen Satz wirkte ein Urteil ueber die Beschreibung wie ein Urteil ueber das Video.
@@ -80,6 +80,7 @@ function ergebnisKarte() {
   return `<article class="card faktencheck urteil-${r.urteil}">
     <span class="eyebrow">${tr('Checked claim')}</span>
     <p class="behauptung">„${esc(r.behauptung)}“</p>
+    ${r.konto || r.datum ? `<p class="meta">${[tr('Post'), r.konto && `@${esc(r.konto)}`, r.datum && datum(r.datum)].filter(Boolean).join(' · ')}</p>` : ''}
     ${P.url && !r.linkGelesen ? `<p class="meta">${tr('The link could not be opened. The check is based on the text you pasted.')}</p>` : ''}
     ${r.gelesen ? `<p class="meta">${tr(GELESEN[r.gelesen])}</p>` : ''}
     <p class="urteil"><span class="urteil-label">${tr('Verdict')}</span> <b>${tr(URTEIL[r.urteil])}</b></p>

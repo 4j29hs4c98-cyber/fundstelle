@@ -123,11 +123,13 @@ export async function seiteLaden(start: URL, signal?: AbortSignal, liste?: strin
 
 // Der geteilte oder eingefuegte Link. Bei TikTok und Instagram zaehlen nur Beschreibung und Untertitel des Beitrags:
 // der uebrige Seitentext (Menues, Anmeldeseite) ist keine Behauptung und wuerde nur eine teure, sinnlose Suche ausloesen.
-export async function beitragLaden(start: URL, signal?: AbortSignal, timeoutMs?: number): Promise<Beitrag | null> {
+export async function beitragLaden(start: URL, signal?: AbortSignal, timeoutMs?: number): Promise<Beitrag & { adresse: string } | null> {
   const a = await abrufen(start, signal, undefined, timeoutMs);
   if (!a) return null;
   const netzwerk = netzwerkVon(a.url);
-  if (netzwerk === 'instagram') return instagramLesen(a.url, meta(ohneBloecke(a.roh), 'og:description'));
+  // Jedes Teilen haengt andere Zusaetze an den Link; ohne sie ist derselbe Beitrag wiederzuerkennen.
+  const adresse = netzwerk ? a.url.origin + a.url.pathname : a.url.href;
+  if (netzwerk === 'instagram') { const b = instagramLesen(a.url, meta(ohneBloecke(a.roh), 'og:description')); return b && { ...b, adresse }; }
   if (netzwerk === 'tiktok') {
     const t = tiktokLesen(a.roh);
     if (!t) return null;
@@ -135,8 +137,8 @@ export async function beitragLaden(start: URL, signal?: AbortSignal, timeoutMs?:
     const vtt = u ? await abrufen(u, signal, UNTERTITEL_SEITEN, timeoutMs).catch(err => { if (signal?.aborted) throw err; return null; }) : null;
     const gesprochen = vtt ? vttText(vtt.roh) : '';
     const text = [t.beschreibung, gesprochen].filter(Boolean).join('\n');
-    return text ? { text, gelesen: gesprochen ? 'untertitel' : 'beschreibung' } : null;
+    return text ? { text, gelesen: gesprochen ? 'untertitel' : 'beschreibung', konto: t.konto, datum: t.datum, adresse } : null;
   }
   const s = alsSeite(a);
-  return { text: [s.titel, s.beschreibung, s.text].filter(Boolean).join('\n'), gelesen: 'seite' };
+  return { text: [s.titel, s.beschreibung, s.text].filter(Boolean).join('\n'), gelesen: 'seite', konto: null, datum: null, adresse };
 }

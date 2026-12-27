@@ -26,7 +26,7 @@ export function ergebnisPruefen(e) {
     url: httpsUrl(b?.url), richtung: RICHTUNGEN.has(b?.richtung) ? b.richtung : null, aussage: text(b?.aussage, 400),
     auszug: text(b?.auszug, 400), seite: text(b?.seite, 80), titel: text(b?.titel, 300),
   })).filter(b => b.url && b.richtung && b.auszug);
-  return { behauptung, urteil: e.urteil, linkGelesen: e.link_gelesen === true, gelesen: GELESEN.has(e.gelesen) ? e.gelesen : null, grund: GRUENDE.has(e.grund) ? e.grund : null,
+  return { behauptung, konto: /^[\w.]{1,40}$/.test(e.konto) ? e.konto : null, datum: /^\d{4}-\d\d-\d\d$/.test(e.datum) ? e.datum : null, urteil: e.urteil, linkGelesen: e.link_gelesen === true, gelesen: GELESEN.has(e.gelesen) ? e.gelesen : null, grund: GRUENDE.has(e.grund) ? e.grund : null,
     begruendung: text(e.begruendung, 1200), offen: text(e.offen, 600), einwand: text(e.einwand, 400),
     teilfragen: (Array.isArray(e.teilfragen) ? e.teilfragen : []).map(t => text(t, 200)).filter(Boolean).slice(0, 4), befunde };
 }
