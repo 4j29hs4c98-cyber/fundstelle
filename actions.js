@@ -70,8 +70,15 @@ export const actions = {
   async 'sign-up'(_, el) {
     const f = el.closest('form'); if (!f.reportValidity()) return;
     const fd = new FormData(f);
-    try { const inNow = await sync.signUp(fd.get('email').trim(), fd.get('password')); toast(inNow ? 'Signed in' : 'Check your email and confirm, then sign in here.'); }
+    try { const inNow = await sync.signUp(fd.get('email').trim(), fd.get('password'), fd.has('einwilligung')); toast(inNow ? 'Signed in' : 'Check your email and confirm, then sign in here.'); }
     catch (e) { toast(sync.friendly(e)); }
+  },
+  async einwilligen() { await sync.einwilligen(); render(); },
+  async 'einwilligung-widerrufen'() {
+    if (!confirm(tr('Delete the profile, saved questions and research stored in your account? They stay on this device.'))) return;
+    try { await sync.widerrufen(); toast('Deleted from your account. Syncing is off.'); }
+    catch (e) { console.error(e); toast('The data in your account could not be deleted. Please try again.'); }
+    render();
   },
   async 'sign-out'() { if (!confirm(tr('Sign out? Your data stays on this device.'))) return; await sync.signOut(); await geteiltesVergessen(); render(); },
   export() {

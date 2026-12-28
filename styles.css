@@ -83,7 +83,7 @@ h3.section-label { margin-top: var(--s-6); border-top: 1px solid var(--line-stro
 .brand .stelle-marke { margin-left: .03em; line-height: 1.12; }
 .gear { position: relative; display: flex; align-items: center; min-height: 44px; font-size: var(--t-s); font-weight: 600; color: var(--ink); text-decoration: none; }
 .gear[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
-.sync-dot { width: 8px; height: 8px; margin-left: 6px; } .sync-dot[data-state="off"] { display: none; }
+.sync-dot { width: 8px; height: 8px; margin-left: 6px; } .sync-dot:is([data-state="off"], [data-state="ohne-einwilligung"]) { display: none; }
 .sync-dot[data-state="idle"] { border: 2px solid var(--faint); } .sync-dot[data-state="syncing"] { background: var(--ink); } .sync-dot[data-state="error"] { background: var(--danger); }
 
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));

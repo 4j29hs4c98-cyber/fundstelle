@@ -6,6 +6,69 @@ import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 let client = null, hooks = null, timer = null, running = false, again = false, channel = null;
 export const status = { user: null, state: 'off', last: null, error: null };
 export const getClient = () => client;
+
+// Profil und Fragen koennen politische Interessen verraten. Ins Konto kommen sie nur mit ausdruecklicher Einwilligung
+// (Art. 9 DSGVO). Sie steht mit Datum am Konto. Aendert sich ihr Text wesentlich, neue FASSUNG setzen und neu fragen.
+const FASSUNG = '2026-12-28';
+const erklaerung = ja => ({ einwilligung: { ja, am: new Date().toISOString(), fassung: FASSUNG } });
+export const einwilligung = () => status.user?.user_metadata?.einwilligung ?? null;
+export const darfSpeichern = () => einwilligung()?.ja === true;
+// Die Sitzung im Browser kann veraltet sein, etwa nach einem Widerruf auf einem anderen Geraet. Es gilt der Server.
+async function erlaubt() {
+  const vorher = darfSpeichern();
+  const { data, error } = await client.auth.getUser();
+  if (error) throw error;
+  status.user = data.user;
+  if (vorher !== darfSpeichern()) await client.auth.refreshSession();
+  return darfSpeichern();
+}
+const merken = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const gemerkt = k => { try { return localStorage.getItem(k); } catch { return null; } };
+// Loescht nach einem Widerruf alles im Konto und zaehlt nach. Jedes Geraet macht das je Widerruf einmal: So wird ein
+// abgebrochenes Loeschen nachgeholt, und was ein anderes Geraet im selben Moment noch hochgeladen hat, verschwindet auch.
+async function loeschen(nutzer) {
+  const { am } = nutzer.user_metadata.einwilligung;
+  if (gemerkt(`geloescht_${nutzer.id}`) === am) return;
+  const geloescht = await client.from('records').delete().eq('user_id', nutzer.id);
+  if (geloescht.error) throw geloescht.error;
+  const rest = await client.from('records').select('id', { count: 'exact', head: true }).eq('user_id', nutzer.id);
+  if (rest.error || rest.count !== 0) throw rest.error || new Error('records left after delete');
+  merken(`geloescht_${nutzer.id}`, am);
+}
+// Vor dem ersten Abgleich: Wem gehoeren die Daten auf diesem Geraet, und gilt noch dieselbe Einwilligung wie beim letzten Mal?
+// Nach einer neuen Einwilligung ist das Konto leer, also muss alles noch einmal hoch.
+async function bestandKlaeren(nutzer) {
+  const { am } = nutzer.user_metadata.einwilligung;
+  if (gemerkt(KONTO) !== nutzer.id) { await hooks.fremdeDaten(); merken(KONTO, nutzer.id); }
+  if (gemerkt(`abgleich_${nutzer.id}`) === am) return;
+  try { localStorage.removeItem(pullKey()); } catch {}
+  await hooks.neuHochladen();
+  merken(`abgleich_${nutzer.id}`, am);
+}
+// Konto, dem die Daten auf diesem Geraet gehoeren: das erste, das sich hier angemeldet hat.
+const KONTO = 'datenKonto';
+function kontoMerken() {
+  if (gemerkt(KONTO)) return;
+  let frueher = null; try { frueher = Object.keys(localStorage).find(k => k.startsWith('lastPull_'))?.slice('lastPull_'.length); } catch {}
+  merken(KONTO, frueher || status.user.id);
+}
+export async function einwilligen() {
+  const { data, error } = await client.auth.updateUser({ data: erklaerung(true) });
+  if (error) throw error;
+  status.user = data.user;
+  await syncNow();
+}
+// Erst der Widerruf, dann das Loeschen: so kann kein Geraet dazwischen etwas nachreichen.
+export async function widerrufen() {
+  const { data, error } = await client.auth.updateUser({ data: erklaerung(false) });
+  if (error) throw error;
+  status.user = data.user;
+  while (running) await new Promise(r => { setTimeout(r, 100); });
+  await loeschen(data.user);
+  unsubscribe();
+  status.state = 'ohne-einwilligung';
+  hooks.onStatus();
+}
 // Erfuellt, sobald feststeht, ob es eine Verbindung gibt. Bis dahin liefert getClient() null.
 let feststeht;
 export const bereit = new Promise(r => { feststeht = r; });
@@ -66,7 +129,7 @@ export async function init(h) {
 
 // Live updates: the database tells this device when another device changed something.
 function subscribe() {
-  if (channel || !status.user || !client.channel) return;
+  if (channel || !darfSpeichern() || !client.channel) return;
   channel = client.channel(`records-${status.user.id}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'records', filter: `user_id=eq.${status.user.id}` }, () => schedule(500))
     .subscribe();
@@ -85,12 +148,23 @@ export function schedule(delay = 300) {
 
 const pullKey = () => `lastPull_${status.user.id}`;
 
+async function ohneEinwilligung() {
+  unsubscribe();
+  if (einwilligung()) await loeschen(status.user); // widerrufen, nicht nur unentschieden
+  running = false; again = false; status.state = 'ohne-einwilligung'; hooks.onStatus();
+}
+
 export async function syncNow() {
   if (!client || !status.user) return;
   if (!navigator.onLine) { status.state = 'offline'; hooks.onStatus(); return; }
   if (running) { again = true; return; }
   running = true; status.state = 'syncing'; status.error = null; hooks.onStatus();
   try {
+    kontoMerken();
+    if (!darfSpeichern() && !await erlaubt()) { await ohneEinwilligung(); return; }
+    const uid = status.user.id;
+    await bestandKlaeren(status.user);
+    subscribe();
     // 1. Pull everything changed since last time (5 min overlap covers clock differences).
     let since = '1970-01-01T00:00:00.000Z';
     try { since = localStorage.getItem(pullKey()) || since; } catch {}
@@ -112,19 +186,21 @@ export async function syncNow() {
 
     // 2. Push local changes that haven't been uploaded yet.
     const pending = hooks.pending();
+    if (pending.length && !await erlaubt()) { await ohneEinwilligung(); return; }
     for (let i = 0; i < pending.length; i += 500) {
       const chunk = pending.slice(i, i + 500);
       const { error } = await client.from('records').upsert(
-        chunk.map(r => ({ id: r.id, user_id: status.user.id, kind: r.kind, data: r.data, updated_at: r.updated_at, deleted: !!r.deleted })),
+        chunk.map(r => ({ id: r.id, user_id: uid, kind: r.kind, data: r.data, updated_at: r.updated_at, deleted: !!r.deleted })),
         { onConflict: 'user_id,id' });
       if (error) throw error;
       await hooks.markSynced(chunk);
     }
+    if (pending.length && !await erlaubt()) { await ohneEinwilligung(); return; } // Widerruf waehrend des Hochladens
     status.last = new Date().toISOString();
     try { localStorage.setItem(pullKey(), maxSeen); localStorage.setItem('lastSync', status.last); } catch {}
     status.state = 'idle';
   } catch (e) {
-    status.state = navigator.onLine ? 'error' : 'offline';
+    status.state = !status.user ? 'signed-out' : navigator.onLine ? 'error' : 'offline';
     status.error = e?.message || String(e);
   }
   running = false;
@@ -136,8 +212,8 @@ export async function signIn(email, password) {
   const { error } = await client.auth.signInWithPassword({ email, password });
   if (error) throw error;
 }
-export async function signUp(email, password) {
-  const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+export async function signUp(email, password, zugestimmt) {
+  const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data: zugestimmt ? erklaerung(true) : undefined } });
   if (error) throw error;
   return !!data.session; // true = signed in right away (email confirmation off)
 }

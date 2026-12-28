@@ -13,7 +13,7 @@ function profilPanel() {
   const pr = profil();
   const box = (name, v, an, text) => `<label class="check"><input type="checkbox" name="${name}" value="${esc(v)}"${an ? ' checked' : ''}> ${text}</label>`;
   return `<section class="panel"><h2>${tr('Your profile')}</h2>
-    <p class="note small">${tr('Stays on your device and syncs only when you are signed in.')}</p>
+    <p class="note small">${tr('Stays on your device and syncs only when you are signed in and have agreed.')}</p>
     <form class="stack" data-form="profil">
       <fieldset><legend>${tr('Which elections interest you?')}</legend>
         ${WAHLARTEN.map(w => box('art', w.id, pr.wahlarten.includes(w.id), tr(w.name))).join('')}</fieldset>
@@ -56,6 +56,16 @@ function teilenPanel(angemeldet) {
   </section>`;
 }
 
+// Einwilligung in die Speicherung (sync.js). Der Text sagt, was gespeichert wird, warum das heikel ist und wie man widerruft.
+const einwilligungText = () => tr('I agree that Fundstelle stores my profile, saved questions and own research in my account, even though they may reveal my political interests. I can withdraw this at any time in the settings.');
+function einwilligungBlock() {
+  const mehr = `<a href="#datenschutz">${tr('Privacy policy')}</a>`;
+  const loeschen = text => `<button class="btn" data-action="einwilligung-widerrufen">${text}</button>`;
+  if (sync.darfSpeichern()) return `<p class="note small">${tr('You have agreed to storage in your account.')} ${mehr}</p><div class="row">${loeschen(tr('Withdraw consent and delete data'))}</div>`;
+  return `<div class="notice"><b>${tr('Syncing is off')}</b><p>${einwilligungText()} ${mehr}</p><p>${tr('Without consent, everything stays on this device and your account still works.')}${sync.einwilligung() ? '' : ` ${tr('Anything already stored in your account stays there until you decide.')}`}</p>
+    <div class="row"><button class="btn primary" data-action="einwilligen">${tr('Agree and sync')}</button>${loeschen(tr('Do not agree, delete stored data'))}</div></div>`;
+}
+
 function ago(iso) { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? tr('just now') : tr('{n} min ago', { n: m }); }
 export function syncLine() {
   const st = sync.status;
@@ -70,8 +80,9 @@ export function viewSettings() {
         <label>${tr('Email')}<input name="email" type="email" autocomplete="email" required></label>
         <label>${tr('Password')}<input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
         <p class="note small">${tr('What is stored with an account:')} <a href="#datenschutz">${tr('Privacy policy')}</a></p>
+        <label class="check"><input type="checkbox" name="einwilligung" value="1"> <span>${tr('For a new account, optional:')} ${einwilligungText()}</span></label>
         <div class="row"><button class="btn primary">${tr('Sign in')}</button><button type="button" class="btn" data-action="sign-up">${tr('Create account')}</button></div></form>`
-    : `<p>${tr('Signed in as {email}', { email: esc(st.user.email) })}</p><p class="note">${syncLine()}</p><div class="row"><button class="btn" data-action="sign-out">${tr('Sign out')}</button></div>`;
+    : `<p>${tr('Signed in as {email}', { email: esc(st.user.email) })}</p><p class="note">${syncLine()}</p>${einwilligungBlock()}<div class="row"><button class="btn" data-action="sign-out">${tr('Sign out')}</button></div>`;
   return `
   <header class="page-head"><h1>${tr('Settings')}</h1></header>
   ${profilPanel()}

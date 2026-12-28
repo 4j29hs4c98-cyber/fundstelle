@@ -47,7 +47,7 @@ document.addEventListener('change', async e => {
   if (e.target.id !== 'import-file' || !e.target.files[0]) return;
   try { // merge: newer version of each record wins (same rule as sync)
     const recs = JSON.parse(await e.target.files[0].text()).records || [];
-    const merged = recs.filter(r => r?.id && r.kind && (!S.recs.get(r.id) || r.updated_at > S.recs.get(r.id).updated_at)).map(r => ({ ...r, synced: false }));
+    const merged = recs.filter(r => r?.id && r.kind && (!S.recs.get(r.id) || r.updated_at > S.recs.get(r.id).updated_at)).map(r => ({ ...r, synced: false, fremd: false }));
     merged.forEach(r => S.recs.set(r.id, r)); await db.putMany(merged); sync.schedule(); render(); toast(plural(merged.length, tr('Imported 1 item'), tr('Imported {n} items', { n: merged.length })));
   } catch { toast('That file is not a valid backup.'); }
 });
@@ -112,18 +112,34 @@ window.addEventListener('click', positionMerken, { capture: true });
 
 
 const typing = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+// Konten von vor dem 28.12.2026 haben noch nicht entschieden: einmal je Besuch darauf hinweisen, der Abgleich ruht so lange.
+let erfragt = false;
+function einwilligungErfragen() {
+  if (erfragt || sync.status.state !== 'ohne-einwilligung' || sync.einwilligung()) return;
+  erfragt = true;
+  if (S.view !== 'settings') toast('Syncing is paused until you decide about storage in your account.', { action: 'Decide', duration: 10000, onAction: () => { location.hash = '#settings'; } });
+}
 const syncHooks = { // how sync talks to the app
   async applyRemote(rows) {
     const changed = rows.filter(r => !S.recs.get(r.id) || r.updated_at > S.recs.get(r.id).updated_at).map(r => ({ ...r, synced: true }));
     changed.forEach(r => S.recs.set(r.id, r));
     if (changed.length) { await db.putMany(changed); if (!typing()) render(); }
   },
-  pending: () => [...S.recs.values()].filter(r => !r.synced),
+  pending: () => [...S.recs.values()].filter(r => !r.synced && !r.fremd),
   async markSynced(rows) {
     const done = rows.map(r => S.recs.get(r.id)).filter((c, i) => c && c.updated_at === rows[i].updated_at);
     done.forEach(c => { c.synced = true; }); await db.putMany(done);
   },
-  onStatus() { const dot = $('#sync-dot'); if (dot) { dot.dataset.state = sync.status.user ? sync.status.state : 'off'; dot.title = syncLine(); } if (S.view === 'settings' && !typing()) render(); },
+  // Ein anderes Konto hat dieses Geraet benutzt: nie ungefragt uebernehmen. Abgelehntes bleibt als fremd nur auf dem Geraet.
+  async fremdeDaten() {
+    const alle = [...S.recs.values()];
+    if (!alle.length) return;
+    const uebernehmen = confirm(tr('This device holds data from another account. Save it in your account as well?'));
+    alle.forEach(r => { r.fremd = !uebernehmen; r.synced = false; });
+    await db.putMany(alle);
+  },
+  async neuHochladen() { const alle = [...S.recs.values()]; alle.forEach(r => { r.synced = false; }); await db.putMany(alle); },
+  onStatus() { const dot = $('#sync-dot'); if (dot) { dot.dataset.state = sync.status.user ? sync.status.state : 'off'; dot.title = syncLine(); } if (S.view === 'settings' && !typing()) render(); einwilligungErfragen(); },
   onRecovery() {}, onLinkError(msg) { toast(msg); },
 };
 
