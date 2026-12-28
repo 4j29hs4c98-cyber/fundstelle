@@ -44,5 +44,9 @@ for (const f of files.filter(f => /\.(js|html|json|md|webmanifest|css)$/.test(f)
   if (/service_role|sb_secret_|BEGIN [A-Z ]*PRIVATE KEY|"role"\s*:\s*"service_role"/.test(s)) problems.push(`possible secret in ${f}`);
 }
 ok('no secrets');
+// 7. Impressum und Datenschutzerklaerung nur mit vollstaendigen Pflichtangaben veroeffentlichen
+const { fehlendeAngaben } = await import(pathToFileURL(path.join(root, 'rechtliches.js')).href);
+if (fehlendeAngaben().length) problems.push(`rechtliches.js: ANBIETER is missing ${fehlendeAngaben().join(', ')}`);
+ok('legal notice');
 if (problems.length) { console.error('\nRELEASE CHECK FAILED:\n- ' + problems.join('\n- ')); process.exit(1); }
 console.log('\nRelease check passed.');

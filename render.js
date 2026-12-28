@@ -16,9 +16,11 @@ import { viewWahlen } from './views/wahlen.js';
 import { viewGrundlagen } from './views/grundlagen.js';
 import { viewRecherche } from './views/eigene.js';
 import { viewNachricht, viewNachrichten } from './views/nachrichten.js';
+import { viewImpressum, viewDatenschutz } from './views/rechtliches.js';
 
 const views = { start: viewStart, themen: viewThemen, thema: viewThema, frage: viewFrage, parteien: viewParteien, partei: viewPartei,
-  vergleich: viewVergleich, programm: viewProgramm, wahlen: viewWahlen, grundlagen: viewGrundlagen, pruefen: viewPruefen, settings: viewSettings, recherche: viewRecherche, nachricht: viewNachricht, nachrichten: viewNachrichten };
+  vergleich: viewVergleich, programm: viewProgramm, wahlen: viewWahlen, grundlagen: viewGrundlagen, pruefen: viewPruefen, settings: viewSettings, recherche: viewRecherche, nachricht: viewNachricht, nachrichten: viewNachrichten,
+  impressum: viewImpressum, datenschutz: viewDatenschutz };
 const FOCUS_KEYS = ['action', 'id', 'v', 'frage', 'bezug'];
 
 // Seiten, deren Parameter nur eine Auswahl auf derselben Seite ist (Parteien im Vergleich). Ein Wechsel dort ist kein

@@ -13,7 +13,7 @@ export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().t
 // (#frage/<id>), die feste Seite "Wie wir auswaehlen" und die Einstellungen hinter dem Zahnrad.
 export const TABS = ['start', 'themen', 'parteien', 'pruefen'];
 // #vergleich/<id,id>, #programm/<partei>/<seite>, #wahlen.
-export const VIEWS = [...TABS, 'thema', 'frage', 'partei', 'vergleich', 'programm', 'wahlen', 'grundlagen', 'settings', 'recherche', 'nachricht', 'nachrichten'];
+export const VIEWS = [...TABS, 'thema', 'frage', 'partei', 'vergleich', 'programm', 'wahlen', 'grundlagen', 'settings', 'recherche', 'nachricht', 'nachrichten', 'impressum', 'datenschutz'];
 export const TAB_OF = { thema: 'themen', frage: 'themen', partei: 'parteien', vergleich: 'parteien', programm: 'parteien', wahlen: 'start', grundlagen: 'themen', recherche: 'start', nachricht: 'start', nachrichten: 'start' };
 // Diese Seiten gehoeren zu dem Bereich, aus dem man kommt (Vergleich von einer Frage aus bleibt unter Themen, die eigene
 // Frage aus "Nicht dabei?" auch). TAB_OF gilt

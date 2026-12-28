@@ -69,6 +69,7 @@ export function viewSettings() {
     : !st.user ? `<form class="stack" data-form="sign-in">
         <label>${tr('Email')}<input name="email" type="email" autocomplete="email" required></label>
         <label>${tr('Password')}<input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+        <p class="note small">${tr('What is stored with an account:')} <a href="#datenschutz">${tr('Privacy policy')}</a></p>
         <div class="row"><button class="btn primary">${tr('Sign in')}</button><button type="button" class="btn" data-action="sign-up">${tr('Create account')}</button></div></form>`
     : `<p>${tr('Signed in as {email}', { email: esc(st.user.email) })}</p><p class="note">${syncLine()}</p><div class="row"><button class="btn" data-action="sign-out">${tr('Sign out')}</button></div>`;
   return `

@@ -1,6 +1,11 @@
 // i18n.js — every visible text goes through tr(). English text is the key; German is looked up.
 // Rule: whenever you add a tr('…') somewhere, add its German translation here (scripts/check-release.mjs checks this).
 const DE = {
+  // Impressum und Datenschutz (views/rechtliches.js, Fusszeile, Konto)
+  'Legal notice': 'Impressum',
+  'Privacy policy': 'Datenschutz',
+  'This text is available in German only.': 'Diesen Text gibt es nur auf Deutsch.',
+  'What is stored with an account:': 'Was mit einem Konto gespeichert wird:',
   // Geteilte Beitraege pruefen (teilen.js, sw-teilen.js, Einstellungen)
   'Checked: the description and the spoken words, not the images.': 'Geprüft: die Beschreibung und das gesprochene Wort, nicht die Bilder.',
   'Checked: only the description, not the video itself.': 'Geprüft: nur die Beschreibung, nicht das Video selbst.',

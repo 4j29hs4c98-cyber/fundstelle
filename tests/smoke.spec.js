@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('jede Seite oeffnet ohne Fehler und ohne seitliches Scrollen', async ({ page }) => {
-  for (const v of ['start', 'themen', 'thema/3a18c189-c9a4-49dc-8ad9-7e49ac440fe4', `frage/${MIETE}`, 'parteien', `partei/${SPD}`, `programm/${SPD}/20`, `vergleich/${SPD}`, 'pruefen', 'settings', 'recherche']) {
+  for (const v of ['start', 'themen', 'thema/3a18c189-c9a4-49dc-8ad9-7e49ac440fe4', `frage/${MIETE}`, 'parteien', `partei/${SPD}`, `programm/${SPD}/20`, `vergleich/${SPD}`, 'pruefen', 'settings', 'recherche', 'impressum', 'datenschutz']) {
     await page.goto(`/#${v}`);
     await expect(page.locator('#main h1')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
@@ -185,6 +185,17 @@ test('Fehler melden ohne Verbindung erklaert, was zu tun ist', async ({ page }) 
   await page.click('.melden .btn.primary');
   await expect(page.locator('#toast')).toContainText('connection');
   await expect(page.locator('#melden-text')).toBeVisible();
+});
+
+test('Impressum und Datenschutz sind von jeder Seite aus erreichbar', async ({ page }) => {
+  for (const v of ['start', 'pruefen', 'settings']) {
+    await page.goto(`/#${v}`);
+    await page.click('.fuss a[href="#impressum"]');
+    await expect(page.locator('#main h1')).toHaveText('Impressum');
+  }
+  await page.click('.fuss a[href="#datenschutz"]');
+  await expect(page.locator('#main h2').first()).toHaveText('Wer verantwortlich ist');
+  await expect(page.locator('#main')).toContainText('Anthropic');
 });
 
 test('Deutsch erscheint nach dem Umschalten der Sprache', async ({ page }) => {
