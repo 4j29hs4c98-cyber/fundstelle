@@ -37,6 +37,16 @@ test('die Frage zeigt alle elf Parteien alphabetisch, mit Argumenten und Abstimm
   await expect(page.locator('.vote')).toContainText('in government');
 });
 
+test('Tempolimit: alle elf Parteien, eine Antwort ohne Begruendung erscheint mit Quelle, aber ohne Zitat', async ({ page }) => {
+  await page.goto('/#frage/78ea7679-24e0-45ea-9a4d-63cdeb2ad29f');
+  await expect(page.locator('.pos')).toHaveCount(11);
+  const bsw = page.locator('.pos', { hasText: 'BSW' });
+  await expect(bsw).toContainText('Wahl-O-Mat');
+  await expect(bsw.locator('.auszug')).toHaveCount(0);
+  await expect(bsw).not.toContainText('null');
+  await expect(page.locator('.pos', { hasText: 'FREIE WÄHLER' }).locator('.auszug')).toContainText('Anwohnerschutz');
+});
+
 test('Ausschussbericht in indirekter Rede steht ohne Anfuehrungszeichen und mit Hinweis', async ({ page }) => {
   await page.goto(`/#frage/${MIETE}`);
   const indirekt = page.locator('.auszug.indirekt');
